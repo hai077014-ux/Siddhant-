@@ -1,0 +1,205 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/rootContainer"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/brand_black"
+    android:fitsSystemWindows="true">
+
+    <!-- Main vertical container: optional top live-URL setup bar + full-screen WebView -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <!-- Subtle bar shown ONLY when no live production HTTPS URL is configured yet -->
+        <LinearLayout
+            android:id="@+id/serverSetupBanner"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="#0D1324"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="14dp"
+            android:paddingTop="8dp"
+            android:paddingEnd="12dp"
+            android:paddingBottom="8dp"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/serverBannerText"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/server_banner_text"
+                android:textColor="@color/brand_white"
+                android:textSize="12sp" />
+
+            <Button
+                android:id="@+id/serverBannerAction"
+                android:layout_width="wrap_content"
+                android:layout_height="34dp"
+                android:layout_marginStart="10dp"
+                android:backgroundTint="@color/brand_sky"
+                android:minHeight="0dp"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:text="@string/server_banner_action"
+                android:textAllCaps="false"
+                android:textColor="@color/brand_obsidian"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- Full-screen App WebView inside Pull-to-Refresh (zero browser bar) -->
+        <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+            android:id="@+id/swipeRefresh"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
+
+            <WebView
+                android:id="@+id/appWebView"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@color/brand_black"
+                android:overScrollMode="never" />
+
+        </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
+    </LinearLayout>
+
+    <!-- Thin top progress indicator during page load -->
+    <ProgressBar
+        android:id="@+id/topProgressBar"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent"
+        android:layout_height="3dp"
+        android:layout_gravity="top"
+        android:indeterminate="false"
+        android:max="100"
+        android:progressTint="@color/brand_sky"
+        android:progressBackgroundTint="@android:color/transparent"
+        android:visibility="gone" />
+
+    <!-- Native Launch Overlay (shows original logo seamlessly until first frame is ready) -->
+    <LinearLayout
+        android:id="@+id/splashOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/brand_black"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="28dp"
+        android:visibility="visible">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:letterSpacing="0.32"
+            android:text="WELCOME"
+            android:textColor="@color/brand_white"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <ImageView
+            android:layout_width="240dp"
+            android:layout_height="240dp"
+            android:layout_marginTop="16dp"
+            android:layout_marginBottom="16dp"
+            android:contentDescription="@string/splash_brand_desc"
+            android:scaleType="fitCenter"
+            android:src="@drawable/splash_logo" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:letterSpacing="0.14"
+            android:text="SIDDHANT MATHEMATICS CLASS"
+            android:textColor="@color/brand_white"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <ProgressBar
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:layout_marginTop="24dp"
+            android:indeterminateTint="@color/brand_sky" />
+    </LinearLayout>
+
+    <!-- Native Offline / Connection Error View -->
+    <LinearLayout
+        android:id="@+id/offlineContainer"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/brand_obsidian"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="32dp"
+        android:visibility="gone">
+
+        <ImageView
+            android:layout_width="136dp"
+            android:layout_height="136dp"
+            android:layout_marginBottom="20dp"
+            android:contentDescription="@string/splash_brand_desc"
+            android:scaleType="fitCenter"
+            android:src="@drawable/splash_logo" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:text="@string/offline_title"
+            android:textColor="@color/brand_white"
+            android:textSize="22sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/offlineMessageText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:gravity="center"
+            android:lineSpacingExtra="4dp"
+            android:text="@string/offline_subtitle"
+            android:textColor="@color/brand_muted"
+            android:textSize="14sp" />
+
+        <Button
+            android:id="@+id/retryButton"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:layout_marginTop="24dp"
+            android:backgroundTint="@color/brand_sky"
+            android:paddingStart="28dp"
+            android:paddingEnd="28dp"
+            android:text="@string/retry_button"
+            android:textAllCaps="false"
+            android:textColor="@color/brand_obsidian"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/configureServerButton"
+            android:layout_width="wrap_content"
+            android:layout_height="44dp"
+            android:layout_marginTop="12dp"
+            android:backgroundTint="@color/brand_surface"
+            android:paddingStart="22dp"
+            android:paddingEnd="22dp"
+            android:text="@string/configure_server_button"
+            android:textAllCaps="false"
+            android:textColor="@color/brand_white" />
+
+        <Button
+            android:id="@+id/openBundledButton"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:layout_marginTop="8dp"
+            android:background="@android:color/transparent"
+            android:text="@string/open_bundled_button"
+            android:textAllCaps="false"
+            android:textColor="@color/brand_sky" />
+    </LinearLayout>
+
+</FrameLayout>

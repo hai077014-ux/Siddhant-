@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="brand_black">#000000</color>
+    <color name="brand_obsidian">#050811</color>
+    <color name="brand_surface">#0D1324</color>
+    <color name="brand_sky">#38BDF8</color>
+    <color name="brand_amber">#F59E0B</color>
+    <color name="brand_white">#FFFFFF</color>
+    <color name="brand_muted">#94A3B8</color>
+</resources>

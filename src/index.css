@@ -1,0 +1,277 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-display: "Outfit", "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
+    --font-sans: "Plus Jakarta Sans", "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+  }
+
+  body {
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.font-mono-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Precision futuristic atmosphere + seamless brand halo watermark */
+.hero-atmosphere {
+  position: relative;
+  isolation: isolate;
+  background-image:
+    radial-gradient(ellipse 68% 42% at 14% 0%, rgba(2, 132, 199, 0.09), transparent 60%),
+    radial-gradient(ellipse 60% 42% at 88% 4%, rgba(217, 119, 6, 0.08), transparent 62%),
+    radial-gradient(rgba(15, 23, 42, 0.055) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 28px 28px;
+}
+
+.hero-atmosphere::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: url("/assets/aistudio/Screenshot_20261123-081052_WhatsApp_f0964b8b.png");
+  background-repeat: no-repeat;
+  background-position: center 46%;
+  background-size: min(680px, 92vw);
+  opacity: 0.075;
+  filter: invert(1) grayscale(100%) contrast(1.08);
+  mix-blend-mode: multiply;
+}
+
+.dark .hero-atmosphere {
+  background-image:
+    radial-gradient(ellipse 68% 46% at 16% 0%, rgba(56, 189, 248, 0.14), transparent 58%),
+    radial-gradient(ellipse 58% 42% at 86% 6%, rgba(245, 158, 11, 0.10), transparent 60%),
+    radial-gradient(rgba(148, 163, 184, 0.075) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 28px 28px;
+}
+
+.dark .hero-atmosphere::before {
+  opacity: 0.24;
+  filter: contrast(1.06);
+  mix-blend-mode: screen;
+}
+
+.dashboard-brand-bg {
+  position: relative;
+  isolation: isolate;
+  background-image:
+    radial-gradient(ellipse 65% 36% at 80% 0%, rgba(2, 132, 199, 0.06), transparent 60%),
+    radial-gradient(rgba(15, 23, 42, 0.04) 1px, transparent 1px);
+  background-size: 100% 100%, 30px 30px;
+}
+
+.dashboard-brand-bg::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: url("/assets/aistudio/Screenshot_20261123-081052_WhatsApp_f0964b8b.png");
+  background-repeat: no-repeat;
+  background-position: center 50%;
+  background-size: min(580px, 84vw);
+  opacity: 0.055;
+  filter: invert(1) grayscale(100%) contrast(1.06);
+  mix-blend-mode: multiply;
+}
+
+.dark .dashboard-brand-bg {
+  background-image:
+    radial-gradient(ellipse 65% 38% at 78% 0%, rgba(56, 189, 248, 0.10), transparent 58%),
+    radial-gradient(ellipse 45% 30% at 15% 100%, rgba(245, 158, 11, 0.06), transparent 60%),
+    radial-gradient(rgba(148, 163, 184, 0.055) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 30px 30px;
+}
+
+.dark .dashboard-brand-bg::before {
+  opacity: 0.14;
+  filter: none;
+  mix-blend-mode: screen;
+}
+
+/* Precision frosted glass panels with hairline specular top rim */
+.card-elevated {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 18px 40px -22px rgba(15, 23, 42, 0.14),
+    0 2px 8px -2px rgba(15, 23, 42, 0.05);
+}
+
+.dark .card-elevated {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.10),
+    0 24px 54px -24px rgba(0, 0, 0, 0.82),
+    0 0 0 1px rgba(56, 189, 248, 0.05);
+}
+
+.glass-panel {
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.dark .glass-panel {
+  background: linear-gradient(165deg, rgba(14, 21, 40, 0.88), rgba(8, 13, 27, 0.92));
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+
+.halo-breathe {
+  animation: haloPulse 6.5s ease-in-out infinite;
+}
+
+@keyframes haloPulse {
+  0%, 100% {
+    opacity: 0.42;
+    transform: scale(0.98);
+  }
+  50% {
+    opacity: 0.72;
+    transform: scale(1.04);
+  }
+}
+
+/* Cinematic opening intro lighting & subtle 3D depth (no bubble/orb graphics) */
+.intro-white-glow {
+  background: radial-gradient(
+    ellipse 52% 48% at 50% 46%,
+    rgba(255, 255, 255, 0.06) 0%,
+    rgba(255, 255, 255, 0.16) 32%,
+    rgba(255, 255, 255, 0.06) 54%,
+    rgba(0, 0, 0, 0) 74%
+  );
+  animation: introWhiteBreathe 3.8s ease-in-out forwards;
+}
+
+.intro-logo-cinema {
+  transform-style: preserve-3d;
+  animation: introLogoCinema 3.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.intro-welcome-fade {
+  animation: introWelcomeFade 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.intro-title-fade {
+  animation: introTitleFade 1s cubic-bezier(0.16, 1, 0.3, 1) 0.25s both;
+}
+
+.intro-progress-bar {
+  transform-origin: left center;
+  animation: introProgressFill 3.5s cubic-bezier(0.22, 1, 0.36, 1) 0.15s both;
+}
+
+@keyframes introLogoCinema {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 12px, -40px) rotateX(6deg) scale(0.88);
+  }
+  18% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotateX(2deg) scale(0.98);
+  }
+  58% {
+    opacity: 1;
+    transform: translate3d(0, -3px, 24px) rotateX(-1.5deg) scale(1.055);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotateX(0deg) scale(0.975);
+  }
+}
+
+@keyframes introWelcomeFade {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes introTitleFade {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes introProgressFill {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes introWhiteBreathe {
+  0% {
+    opacity: 0.45;
+    transform: scale(0.92);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(1.05);
+  }
+  100% {
+    opacity: 0.8;
+    transform: scale(0.98);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .halo-breathe,
+  .intro-white-glow,
+  .intro-logo-cinema,
+  .intro-welcome-fade,
+  .intro-title-fade,
+  .intro-progress-bar {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+}

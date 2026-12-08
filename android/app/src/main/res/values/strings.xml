@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Siddhant Mathematics Class</string>
+    <string name="offline_title">Unable to Connect</string>
+    <string name="offline_subtitle">Please check your Wi-Fi or mobile data connection, or verify your live website URL.</string>
+    <string name="retry_button">Retry Connection</string>
+    <string name="configure_server_button">Set Live Website URL</string>
+    <string name="open_bundled_button">Open App Interface</string>
+    <string name="server_banner_text">Connect your deployed HTTPS website URL for live Student &amp; Admin login</string>
+    <string name="server_banner_action">Connect URL</string>
+    <string name="press_back_again">Press back again to exit</string>
+    <string name="splash_brand_desc">Siddhant Mathematics Classes</string>
+</resources>

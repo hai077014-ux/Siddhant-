@@ -1,0 +1,6 @@
+{
+  "name": "VidyaSetu Coaching Management",
+  "description": "Multilingual Coaching Institute Fee Management Platform with PhonePe UPI QR Payments, Manual Owner Verification, Automatic Admission-Date Monthly Billing, Receipts, Attendance, Reports, and AI Voice Fee Reminders.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

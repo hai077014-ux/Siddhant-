@@ -1,0 +1,160 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized coaching institute administrator granted cloud storage management privileges.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 180
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "role", "createdAt"]
+    },
+    "StorageStats": {
+      "title": "StorageStats",
+      "description": "Global 10GB cloud storage usage summary shared across the entire website.",
+      "type": "object",
+      "properties": {
+        "totalCapacityBytes": {
+          "type": "integer",
+          "description": "Fixed 10GB total storage limit in bytes (10737418240)."
+        },
+        "usedBytes": {
+          "type": "integer",
+          "description": "Total active uploaded bytes across all cloud files."
+        },
+        "fileCount": {
+          "type": "integer",
+          "description": "Total active uploaded files."
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["totalCapacityBytes", "usedBytes", "fileCount", "updatedByUid", "updatedAt"]
+    },
+    "CloudFile": {
+      "title": "CloudFile",
+      "description": "Metadata for an uploaded file stored in Firebase Cloud Storage.",
+      "type": "object",
+      "properties": {
+        "fileId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fileName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "mimeType": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128
+        },
+        "category": {
+          "type": "string",
+          "enum": ["image", "pdf", "document"]
+        },
+        "sizeBytes": {
+          "type": "integer",
+          "description": "Exact file size in bytes (1 to 524288000)."
+        },
+        "storagePath": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 320
+        },
+        "downloadUrl": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 2048
+        },
+        "uploadedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "uploadedByEmail": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 180
+        },
+        "uploadedByName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["private", "authorized"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "fileId",
+        "fileName",
+        "mimeType",
+        "category",
+        "sizeBytes",
+        "storagePath",
+        "downloadUrl",
+        "uploadedByUid",
+        "uploadedByEmail",
+        "uploadedByName",
+        "visibility",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{adminUid}": {
+      "schema": {
+        "$ref": "#/entities/AdminUser"
+      },
+      "description": "Trusted admin role registry for cloud storage access control."
+    },
+    "/storage_stats/{statId}": {
+      "schema": {
+        "$ref": "#/entities/StorageStats"
+      },
+      "description": "Singleton global 10GB storage statistics document (statId='global')."
+    },
+    "/cloud_files/{fileId}": {
+      "schema": {
+        "$ref": "#/entities/CloudFile"
+      },
+      "description": "Metadata records for files stored in Firebase Cloud Storage."
+    }
+  }
+}

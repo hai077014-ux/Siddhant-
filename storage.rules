@@ -1,0 +1,46 @@
+rules_version = '2';
+
+// Firebase Cloud Storage Security Rules for Siddhant Mathematics Class
+// Copy/paste into Firebase Console -> Build -> Storage -> Rules after enabling Storage.
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Global default-deny safety net
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+
+    function isVerifiedAdmin() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'hai077014@gmail.com';
+    }
+
+    function isAllowedContentType() {
+      return request.resource.contentType != null && (
+        request.resource.contentType.matches('image/(jpeg|png|webp|gif)') ||
+        request.resource.contentType == 'application/pdf' ||
+        request.resource.contentType == 'text/plain' ||
+        request.resource.contentType == 'text/csv' ||
+        request.resource.contentType == 'application/msword' ||
+        request.resource.contentType == 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' ||
+        request.resource.contentType == 'application/vnd.ms-excel' ||
+        request.resource.contentType == 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' ||
+        request.resource.contentType == 'application/vnd.ms-powerpoint' ||
+        request.resource.contentType == 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
+      );
+    }
+
+    // Private coaching cloud storage objects: /cloud-storage/{fileId}/{fileName}
+    match /cloud-storage/{fileId}/{fileName} {
+      allow read: if isVerifiedAdmin();
+      allow create: if isVerifiedAdmin()
+        && fileId.matches('^[a-zA-Z0-9_\\-]{6,64}$')
+        && fileName.size() >= 1 && fileName.size() <= 200
+        && request.resource.size > 0
+        && request.resource.size <= 524288000
+        && isAllowedContentType();
+      allow update: if false;
+      allow delete: if isVerifiedAdmin();
+    }
+  }
+}

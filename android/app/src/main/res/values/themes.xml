@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.SiddhantMath.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/brand_black</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+        <item name="postSplashScreenTheme">@style/Theme.SiddhantMath</item>
+    </style>
+
+    <style name="Theme.SiddhantMath" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="android:windowBackground">@color/brand_black</item>
+        <item name="android:statusBarColor">@color/brand_obsidian</item>
+        <item name="android:navigationBarColor">@color/brand_obsidian</item>
+        <item name="colorPrimary">@color/brand_sky</item>
+        <item name="colorSecondary">@color/brand_amber</item>
+    </style>
+</resources>
