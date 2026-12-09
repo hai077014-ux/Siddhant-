@@ -2,6 +2,7 @@ import 'dotenv/config';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import express from 'express';
 import { and, desc, eq, gte, inArray, lte, sql } from 'drizzle-orm';
 import { db } from './src/db/index.ts';
@@ -20,13 +21,11 @@ import {
   users,
 } from './src/db/schema.ts';
 import {
-  getOrCreateFirebaseUser,
   hashSecret,
   markOwnerCredentialsRotated,
   requireOwner,
   requireParent,
   signSessionToken,
-  verifyFirebaseOwnerToken,
   verifySecret,
   type AuthedRequest,
 } from './src/server/auth.ts';
@@ -106,7 +105,49 @@ import {
 } from './src/server/backgroundJobQueue.ts';
 
 const app = express();
+app.disable('x-powered-by');
 app.use(express.json({ limit: '4mb' }));
+
+// Zero-dependency gzip compression for JSON API payloads (>= 512 bytes) to cut mobile network transfer ~75%
+app.use((req, res, next) => {
+  const acceptEncoding = String(req.headers['accept-encoding'] || '');
+  if (!acceptEncoding.includes('gzip')) {
+    return next();
+  }
+  const originalJson = res.json.bind(res);
+  res.json = ((body: unknown) => {
+    try {
+      const payload = Buffer.from(JSON.stringify(body), 'utf8');
+      if (payload.length < 512 || res.headersSent) {
+        return originalJson(body);
+      }
+      zlib.gzip(payload, { level: zlib.constants.Z_BEST_SPEED }, (err, compressed) => {
+        if (err || res.headersSent) {
+          if (!res.headersSent) originalJson(body);
+          return;
+        }
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+        res.setHeader('Content-Encoding', 'gzip');
+        res.setHeader('Vary', 'Accept-Encoding');
+        res.setHeader('Content-Length', String(compressed.length));
+        res.end(compressed);
+      });
+      return res;
+    } catch {
+      return originalJson(body);
+    }
+  }) as typeof res.json;
+  next();
+});
+
+// Cache public static images cleanly on mobile browsers
+app.use(
+  '/assets/aistudio',
+  express.static(path.resolve(process.cwd(), 'public', 'assets', 'aistudio'), {
+    maxAge: '1d',
+    etag: true,
+  })
+);
 
 function isValidPhotoDataUrl(val: unknown): val is string {
   if (typeof val !== 'string' || !val) return false;
@@ -122,15 +163,26 @@ function asLanguage(val: unknown): Language {
   return 'hi';
 }
 
+// Short-lived in-memory cache for /api/public/config (invalidated immediately on setup/settings updates)
+let publicConfigCache: { payload: Record<string, unknown>; expiresAt: number } | null = null;
+function invalidatePublicConfigCache() {
+  publicConfigCache = null;
+}
+
 // ============================================================================
 // PUBLIC CONFIG
 // ============================================================================
 app.get('/api/public/config', async (_req, res) => {
   try {
+    const now = Date.now();
+    if (publicConfigCache && publicConfigCache.expiresAt > now) {
+      res.setHeader('Cache-Control', 'public, max-age=15');
+      return res.json(publicConfigCache.payload);
+    }
     const settings = await getOrInitSettings();
     const envConfigured = Boolean(process.env.OWNER_USERNAME && process.env.OWNER_PASSWORD);
     const dbConfigured = Boolean(settings.username && settings.passwordHash);
-    res.json({
+    const payload = {
       instituteName: settings.instituteName,
       ownerName: settings.ownerName,
       contactPhone: settings.contactPhone,
@@ -140,7 +192,10 @@ app.get('/api/public/config', async (_req, res) => {
       aiCallingEnabled: settings.aiCallingEnabled,
       ownerSetupRequired: !envConfigured && !dbConfigured,
       smsProviderConfigured: getSmsGatewayStatus().configured,
-    });
+    };
+    publicConfigCache = { payload, expiresAt: now + 30_000 };
+    res.setHeader('Cache-Control', 'public, max-age=15');
+    res.json(payload);
   } catch (err: any) {
     console.error('GET /api/public/config error:', err);
     res.status(500).json({ error: err?.message || 'Failed to load configuration' });
@@ -203,6 +258,7 @@ app.post('/api/auth/owner/setup', async (req, res) => {
       details: `Owner credentials initialized for ${username}`,
     });
 
+    invalidatePublicConfigCache();
     const token = signSessionToken({ role: 'owner', sub: username });
     res.json({
       token,
@@ -272,51 +328,10 @@ app.post('/api/auth/owner/login', async (req, res) => {
   }
 });
 
-app.post('/api/auth/owner/firebase', async (req, res) => {
-  try {
-    const idToken = String(req.body?.idToken || '');
-    if (!idToken) return res.status(400).json({ error: 'Missing Firebase ID token.' });
-
-    const fbUser = await verifyFirebaseOwnerToken(idToken);
-    if (!fbUser) {
-      return res.status(401).json({ error: 'Invalid Google / Firebase authentication token.' });
-    }
-
-    const emailNormalized = fbUser.email.toLowerCase();
-    const envOwnerEmail = (process.env.OWNER_EMAIL || '').trim().toLowerCase();
-    const existingOwners = await db.select().from(users).where(eq(users.role, 'owner'));
-
-    if (envOwnerEmail) {
-      if (emailNormalized !== envOwnerEmail) {
-        return res.status(403).json({ error: 'Forbidden: This Google account is not authorized as Owner.' });
-      }
-    } else if (existingOwners.length > 0) {
-      const isAuthorized = existingOwners.some((u) => u.email.toLowerCase() === emailNormalized);
-      if (!isAuthorized) {
-        return res.status(403).json({ error: 'Forbidden: This Google account is not registered as an Owner.' });
-      }
-    }
-
-    await getOrCreateFirebaseUser(fbUser.uid, emailNormalized);
-    const settings = await getOrInitSettings();
-
-    await logAudit({
-      actor: emailNormalized,
-      role: 'owner',
-      action: 'OWNER_FIREBASE_LOGIN',
-      entityType: 'auth',
-      details: `Owner signed in via Google (${emailNormalized})`,
-    });
-
-    const token = signSessionToken({ role: 'owner', sub: emailNormalized });
-    res.json({
-      token,
-      owner: { username: emailNormalized, instituteName: settings.instituteName, ownerName: settings.ownerName },
-    });
-  } catch (err: any) {
-    console.error('POST /api/auth/owner/firebase error:', err);
-    res.status(500).json({ error: 'Google sign-in failed.' });
-  }
+app.post('/api/auth/owner/firebase', (_req, res) => {
+  res.status(403).json({
+    error: 'Google sign-in is disabled. Please log in with your authorized username and password.',
+  });
 });
 
 app.post('/api/auth/owner/recover', async (req, res) => {
@@ -2642,6 +2657,8 @@ app.put('/api/owner/settings', requireOwner, async (req: AuthedRequest, res) => 
       details: `Updated institute & AI calling settings (AI Calling: ${updated[0].aiCallingEnabled ? 'ON' : 'OFF'})`,
     });
 
+    invalidatePublicConfigCache();
+
     res.json({
       settings: {
         id: updated[0].id,
@@ -3237,8 +3254,27 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distDir = path.resolve(process.cwd(), 'dist');
-    app.use(express.static(distDir));
+    app.use(
+      '/assets',
+      express.static(path.join(distDir, 'assets'), {
+        maxAge: '1y',
+        immutable: true,
+        etag: true,
+      })
+    );
+    app.use(
+      express.static(distDir, {
+        maxAge: '1h',
+        etag: true,
+        setHeaders(res, filePath) {
+          if (filePath.endsWith('index.html')) {
+            res.setHeader('Cache-Control', 'no-cache');
+          }
+        },
+      })
+    );
     app.get('*', (_req, res) => {
+      res.setHeader('Cache-Control', 'no-cache');
       res.sendFile(path.join(distDir, 'index.html'));
     });
   }

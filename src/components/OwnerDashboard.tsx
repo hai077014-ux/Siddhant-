@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
   AlertTriangle,
   BarChart3,
@@ -75,11 +75,7 @@ import {
 import { formatDateDDMMYYYY, LANGUAGE_OPTIONS, t, type Language } from '../utils/i18n';
 import { createClientIdempotencyKey, validatePartialPaymentRequest } from '../utils/paymentLedger';
 import { validateVerifiedAmountMatchesRequest } from '../utils/upiQr';
-import { AdminFacultyManager } from './AdminFacultyManager';
-import { CloudStorageManager } from './CloudStorageManager';
 import { DeleteStudentModal } from './DeleteStudentModal';
-import { FinancialCalculator } from './FinancialCalculator';
-import { NotificationManager } from './NotificationManager';
 import { OwnerCredentialsCard } from './OwnerCredentialsCard';
 import { OwnerFeeQrModal } from './OwnerFeeQrModal';
 import { PaymentReceiptModal, StudentIdCardModal } from './ReceiptAndIdCard';
@@ -90,6 +86,28 @@ import {
 } from './StudentAdmissionModal';
 import { StudentPaymentLedgerModal } from './StudentPaymentLedgerModal';
 import { StudentProfileModal } from './StudentProfileModal';
+
+const AdminFacultyManager = lazy(() =>
+  import('./AdminFacultyManager').then((m) => ({ default: m.AdminFacultyManager }))
+);
+const CloudStorageManager = lazy(() =>
+  import('./CloudStorageManager').then((m) => ({ default: m.CloudStorageManager }))
+);
+const FinancialCalculator = lazy(() =>
+  import('./FinancialCalculator').then((m) => ({ default: m.FinancialCalculator }))
+);
+const NotificationManager = lazy(() =>
+  import('./NotificationManager').then((m) => ({ default: m.NotificationManager }))
+);
+
+function SubPanelLoader() {
+  return (
+    <div className="flex items-center justify-center py-16 text-sm text-slate-500 dark:text-slate-400 gap-2">
+      <Loader2 className="w-4 h-4 animate-spin" />
+      <span>Loading panel…</span>
+    </div>
+  );
+}
 
 interface OwnerDashboardProps {
   token: string;
@@ -910,42 +928,58 @@ export function OwnerDashboard({
     }
   }
 
-  const filteredStudents = students.filter((s) => {
-    if (studentStatusFilter === 'active' && s.status !== 'active') return false;
-    if (studentStatusFilter === 'inactive' && s.status !== 'inactive') return false;
-    if (studentStatusFilter === 'pending_fees' && s.feeSummary.remainingFee <= 0) return false;
+  const filteredStudents = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return true;
-    return (
-      s.studentName.toLowerCase().includes(q) ||
-      s.fatherName.toLowerCase().includes(q) ||
-      s.parentMobile.includes(q) ||
-      (s.altMobile || '').includes(q) ||
-      s.village.toLowerCase().includes(q) ||
-      s.studentCode.toLowerCase().includes(q) ||
-      s.className.toLowerCase().includes(q)
-    );
-  });
+    return students.filter((s) => {
+      if (studentStatusFilter === 'active' && s.status !== 'active') return false;
+      if (studentStatusFilter === 'inactive' && s.status !== 'inactive') return false;
+      if (studentStatusFilter === 'pending_fees' && s.feeSummary.remainingFee <= 0) return false;
+      if (!q) return true;
+      return (
+        s.studentName.toLowerCase().includes(q) ||
+        s.fatherName.toLowerCase().includes(q) ||
+        s.parentMobile.includes(q) ||
+        (s.altMobile || '').includes(q) ||
+        s.village.toLowerCase().includes(q) ||
+        s.studentCode.toLowerCase().includes(q) ||
+        s.className.toLowerCase().includes(q)
+      );
+    });
+  }, [students, studentStatusFilter, searchQuery]);
 
-  const pendingPayments = payments.filter((p) => p.status === 'pending');
-  const filteredPayments =
-    paymentStatusFilter === 'all' ? payments : payments.filter((p) => p.status === paymentStatusFilter);
+  const pendingPayments = useMemo(
+    () => payments.filter((p) => p.status === 'pending'),
+    [payments]
+  );
 
-  const navItems: Array<{ id: OwnerTab; label: string; icon: typeof LayoutDashboard; count?: number }> = [
-    { id: 'overview', label: t(language, 'navOverview'), icon: LayoutDashboard },
-    { id: 'students', label: t(language, 'navStudents'), icon: Users, count: students.length },
-    { id: 'verification', label: t(language, 'navVerification'), icon: ShieldCheck, count: pendingPayments.length },
-    { id: 'payments', label: t(language, 'navPayments'), icon: History },
-    { id: 'attendance', label: t(language, 'navAttendance'), icon: CalendarCheck },
-    { id: 'reports', label: t(language, 'navReports'), icon: BarChart3 },
-    { id: 'calculator', label: t(language, 'navCalculator'), icon: Calculator },
-    { id: 'aivoice', label: t(language, 'navAiVoice'), icon: PhoneCall },
-    { id: 'announcements', label: t(language, 'navAnnouncements'), icon: Bell },
-    { id: 'faculty', label: 'Director & Teachers', icon: GraduationCap },
-    { id: 'storage', label: 'Cloud Storage', icon: Cloud },
-    { id: 'audit', label: t(language, 'navAudit'), icon: Database },
-    { id: 'settings', label: t(language, 'navSettings'), icon: Settings },
-  ];
+  const filteredPayments = useMemo(
+    () =>
+      paymentStatusFilter === 'all'
+        ? payments
+        : payments.filter((p) => p.status === paymentStatusFilter),
+    [payments, paymentStatusFilter]
+  );
+
+  const navItems = useMemo<
+    Array<{ id: OwnerTab; label: string; icon: typeof LayoutDashboard; count?: number }>
+  >(
+    () => [
+      { id: 'overview', label: t(language, 'navOverview'), icon: LayoutDashboard },
+      { id: 'students', label: t(language, 'navStudents'), icon: Users, count: students.length },
+      { id: 'verification', label: t(language, 'navVerification'), icon: ShieldCheck, count: pendingPayments.length },
+      { id: 'payments', label: t(language, 'navPayments'), icon: History },
+      { id: 'attendance', label: t(language, 'navAttendance'), icon: CalendarCheck },
+      { id: 'reports', label: t(language, 'navReports'), icon: BarChart3 },
+      { id: 'calculator', label: t(language, 'navCalculator'), icon: Calculator },
+      { id: 'aivoice', label: t(language, 'navAiVoice'), icon: PhoneCall },
+      { id: 'announcements', label: t(language, 'navAnnouncements'), icon: Bell },
+      { id: 'faculty', label: 'Director & Teachers', icon: GraduationCap },
+      { id: 'storage', label: 'Cloud Storage', icon: Cloud },
+      { id: 'audit', label: t(language, 'navAudit'), icon: Database },
+      { id: 'settings', label: t(language, 'navSettings'), icon: Settings },
+    ],
+    [language, students.length, pendingPayments.length]
+  );
 
   return (
     <div className="min-h-screen bg-[#F6F7FB] dark:bg-[#050811] dashboard-brand-bg text-slate-900 dark:text-slate-100 flex">
@@ -1011,7 +1045,7 @@ export function OwnerDashboard({
       {/* Mobile Drawer */}
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
-          <div className="w-64 bg-[#080C18] text-slate-100 border-r border-white/[0.08] flex flex-col">
+          <div className="w-64 bg-[#080C18] lg-glass-sidebar text-slate-100 border-r border-white/[0.08] flex flex-col">
             <div className="h-16 px-4 flex items-center justify-between gap-2 border-b border-white/[0.08]">
               <div className="flex items-center gap-2.5 min-w-0">
                 <img
@@ -2432,19 +2466,21 @@ export function OwnerDashboard({
           {/* TAB 7: AUTOMATIC SMS, FEE REMINDERS & AI VOICE CALLING */}
           {tab === 'aivoice' && (
             <div className="space-y-6">
-              <NotificationManager
-                token={token}
-                students={students}
-                notifications={notifications}
-                stats={notificationStats}
-                gatewayStatus={smsGatewayStatus}
-                onRefreshNotifications={refreshNotifications}
-                onStudentUpdated={async () => {
-                  await loadCore();
-                  await refreshNotifications();
-                }}
-                onFlash={flash}
-              />
+              <Suspense fallback={<SubPanelLoader />}>
+                <NotificationManager
+                  token={token}
+                  students={students}
+                  notifications={notifications}
+                  stats={notificationStats}
+                  gatewayStatus={smsGatewayStatus}
+                  onRefreshNotifications={refreshNotifications}
+                  onStudentUpdated={async () => {
+                    await loadCore();
+                    await refreshNotifications();
+                  }}
+                  onFlash={flash}
+                />
+              </Suspense>
 
               <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 space-y-5">
                 <div className="flex flex-wrap items-center justify-between gap-4">
@@ -2708,7 +2744,9 @@ export function OwnerDashboard({
 
           {/* TAB: MANAGE DIRECTOR & TEACHERS */}
           {tab === 'faculty' && (
-            <AdminFacultyManager token={token} onFlash={flash} />
+            <Suspense fallback={<SubPanelLoader />}>
+              <AdminFacultyManager token={token} onFlash={flash} />
+            </Suspense>
           )}
 
           {/* TAB 10: INSTITUTE, PHONEPE ACCOUNT, LOGIN CREDENTIALS & AI CALLING SETTINGS */}
@@ -2883,16 +2921,20 @@ export function OwnerDashboard({
           )}
 
           {tab === 'calculator' && (
-            <FinancialCalculator language={language} liveStats={stats} />
+            <Suspense fallback={<SubPanelLoader />}>
+              <FinancialCalculator language={language} liveStats={stats} />
+            </Suspense>
           )}
 
           {tab === 'storage' && (
-            <CloudStorageManager
-              token={token}
-              ownerUsername={ownerUsername}
-              instituteName={settings?.instituteName}
-              onFlash={flash}
-            />
+            <Suspense fallback={<SubPanelLoader />}>
+              <CloudStorageManager
+                token={token}
+                ownerUsername={ownerUsername}
+                instituteName={settings?.instituteName}
+                onFlash={flash}
+              />
+            </Suspense>
           )}
         </main>
       </div>

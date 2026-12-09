@@ -177,6 +177,7 @@ export function ParentChildIdCardGrid({
             >
               <button
                 type="button"
+                data-ref-btn="none"
                 data-testid={`student-id-card-${child.id}`}
                 data-student-code={child.studentCode}
                 onClick={() => onSelectChild(child.id)}
@@ -226,6 +227,8 @@ export function ParentChildIdCardGrid({
                     <img
                       src={child.photoUrl}
                       alt={child.studentName}
+                      loading="lazy"
+                      decoding="async"
                       className="w-16 h-16 rounded-2xl object-cover ring-2 ring-sky-500/35 dark:ring-sky-400/45 shadow-sm shrink-0 bg-slate-100 dark:bg-slate-800"
                     />
                   ) : (
@@ -317,8 +320,9 @@ export function ParentChildIdCardGrid({
               <div className="px-4 sm:px-5 py-3 border-t border-slate-200/80 dark:border-white/[0.08] flex items-center justify-between gap-2 bg-slate-50/60 dark:bg-white/[0.02]">
                 <button
                   type="button"
+                  data-ref-btn="get-started"
                   onClick={() => onSelectChild(child.id)}
-                  className="inline-flex items-center gap-1.5 text-xs font-extrabold text-sky-700 dark:text-sky-300 hover:underline cursor-pointer"
+                  className="px-3.5 py-1.5 inline-flex items-center gap-1.5 text-xs font-extrabold text-white cursor-pointer"
                 >
                   <span>
                     {language === 'en' ? 'Open Student Dashboard' : 'छात्र डैशबोर्ड खोलें'}
@@ -330,6 +334,7 @@ export function ParentChildIdCardGrid({
                 </button>
                 <button
                   type="button"
+                  data-ref-btn="subscribe"
                   onClick={() =>
                     exportStudentIdCardPdf({
                       student: child,
@@ -338,7 +343,7 @@ export function ParentChildIdCardGrid({
                     })
                   }
                   aria-label={`Download Student ID Card PDF for ${child.studentName}`}
-                  className="px-3 py-1.5 rounded-lg bg-indigo-900 hover:bg-indigo-800 dark:bg-sky-500 dark:hover:bg-sky-400 text-white dark:text-slate-950 text-xs font-bold inline-flex items-center gap-1.5 shrink-0 cursor-pointer transition-colors"
+                  className="px-3.5 py-1.5 rounded-lg text-white text-xs font-bold inline-flex items-center gap-1.5 shrink-0 cursor-pointer transition-colors"
                 >
                   <Download className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Download</span>

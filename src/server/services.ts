@@ -37,33 +37,36 @@ import {
 } from '../utils/upiQr.ts';
 import type { Language } from '../utils/i18n.ts';
 
+const IST_DATE_FMT = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Kolkata',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+const IST_TIME_FMT = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'Asia/Kolkata',
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: true,
+});
+
+const IST_HOUR_FMT = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Asia/Kolkata',
+  hour: '2-digit',
+  hour12: false,
+});
+
 /**
  * Returns today's date in Asia/Kolkata (IST) as YYYY-MM-DD and human-readable 12h time (e.g., 10:30 AM).
  */
 export function getIstNow(): { isoDate: string; timeLabel: string; hour24: number; monthKey: string } {
   const now = new Date();
-  const dateFmt = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Kolkata',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  });
-  const timeFmt = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'Asia/Kolkata',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: true,
-  });
-  const hourFmt = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Asia/Kolkata',
-    hour: '2-digit',
-    hour12: false,
-  });
-  const isoDate = dateFmt.format(now);
+  const isoDate = IST_DATE_FMT.format(now);
   return {
     isoDate,
-    timeLabel: timeFmt.format(now),
-    hour24: Number(hourFmt.format(now)),
+    timeLabel: IST_TIME_FMT.format(now),
+    hour24: Number(IST_HOUR_FMT.format(now)),
     monthKey: isoDate.slice(0, 7),
   };
 }
@@ -146,45 +149,79 @@ export async function syncStudentFeeCycles(studentId: number) {
   }
 }
 
+let inFlightFeeSync: Promise<void> | null = null;
+let lastFeeSyncAt = 0;
+let lastFeeSyncIsoDate = '';
+const FEE_SYNC_COOLDOWN_MS = 15_000;
+
+export function invalidateFeeCycleSyncCache(): void {
+  lastFeeSyncAt = 0;
+  lastFeeSyncIsoDate = '';
+}
+
 /**
  * Syncs monthly fee cycles for all active students in batch.
+ * Coalesces simultaneous calls (e.g. parallel dashboard + students requests) so Postgres is hit once.
  */
 export async function syncAllActiveStudentsFeeCycles() {
-  try {
-    const allStudents = await db.select().from(students).where(eq(students.status, 'active'));
-    if (allStudents.length === 0) return;
-
-    const ids = allStudents.map((s) => s.id);
-    const existingCycles = await db.select().from(feeCycles).where(inArray(feeCycles.studentId, ids));
-    const cyclesByStudent = new Map<number, typeof existingCycles>();
-    for (const c of existingCycles) {
-      const list = cyclesByStudent.get(c.studentId) ?? [];
-      list.push(c);
-      cyclesByStudent.set(c.studentId, list);
-    }
-
-    const { isoDate } = getIstNow();
-    const toInsert: Array<{ studentId: number; cycleMonth: string; dueDate: string; feeAmount: number }> = [];
-
-    for (const s of allStudents) {
-      const missing = computeMissingFeeCycles({
-        studentId: s.id,
-        admissionDate: s.admissionDate,
-        currentMonthlyFee: s.monthlyFee,
-        status: 'active',
-        existingCycles: cyclesByStudent.get(s.id) ?? [],
-        asOfDate: isoDate,
-      });
-      toInsert.push(...missing);
-    }
-
-    if (toInsert.length > 0) {
-      await db.insert(feeCycles).values(toInsert).onConflictDoNothing();
-    }
-  } catch (error) {
-    console.error('Failed to sync all student fee cycles:', error);
-    throw new Error('Failed to synchronize fee cycles.', { cause: error });
+  const now = Date.now();
+  const { isoDate } = getIstNow();
+  if (lastFeeSyncIsoDate === isoDate && now - lastFeeSyncAt < FEE_SYNC_COOLDOWN_MS) {
+    return;
   }
+  if (inFlightFeeSync) {
+    return inFlightFeeSync;
+  }
+
+  inFlightFeeSync = (async () => {
+    try {
+      const allStudents = await db.select().from(students).where(eq(students.status, 'active'));
+      if (allStudents.length === 0) {
+        lastFeeSyncAt = Date.now();
+        lastFeeSyncIsoDate = isoDate;
+        return;
+      }
+
+      const ids = allStudents.map((s) => s.id);
+      const existingCycles = await db.select().from(feeCycles).where(inArray(feeCycles.studentId, ids));
+      const cyclesByStudent = new Map<number, typeof existingCycles>();
+      for (const c of existingCycles) {
+        let list = cyclesByStudent.get(c.studentId);
+        if (!list) {
+          list = [];
+          cyclesByStudent.set(c.studentId, list);
+        }
+        list.push(c);
+      }
+
+      const toInsert: Array<{ studentId: number; cycleMonth: string; dueDate: string; feeAmount: number }> = [];
+
+      for (const s of allStudents) {
+        const missing = computeMissingFeeCycles({
+          studentId: s.id,
+          admissionDate: s.admissionDate,
+          currentMonthlyFee: s.monthlyFee,
+          status: 'active',
+          existingCycles: cyclesByStudent.get(s.id) ?? [],
+          asOfDate: isoDate,
+        });
+        toInsert.push(...missing);
+      }
+
+      if (toInsert.length > 0) {
+        await db.insert(feeCycles).values(toInsert).onConflictDoNothing();
+      }
+      lastFeeSyncAt = Date.now();
+      lastFeeSyncIsoDate = isoDate;
+    } catch (error) {
+      console.error('Failed to sync all student fee cycles:', error);
+      throw new Error('Failed to synchronize fee cycles.', { cause: error });
+    } finally {
+      inFlightFeeSync = null;
+    }
+  })();
+
+  return inFlightFeeSync;
 }
 
 export async function getEnrichedStudents(options?: {
@@ -232,11 +269,53 @@ export async function getEnrichedStudents(options?: {
 
     const { isoDate } = getIstNow();
 
+    // Index child collections into O(1) lookup Maps instead of O(N*M) nested .filter()
+    const cyclesByStudent = new Map<number, typeof allCycles>();
+    for (const c of allCycles) {
+      let list = cyclesByStudent.get(c.studentId);
+      if (!list) {
+        list = [];
+        cyclesByStudent.set(c.studentId, list);
+      }
+      list.push(c);
+    }
+
+    const adjByStudent = new Map<number, typeof allAdjustments>();
+    for (const a of allAdjustments) {
+      let list = adjByStudent.get(a.studentId);
+      if (!list) {
+        list = [];
+        adjByStudent.set(a.studentId, list);
+      }
+      list.push(a);
+    }
+
+    const payByStudent = new Map<number, typeof allPayments>();
+    for (const p of allPayments) {
+      if (p.studentId == null) continue;
+      let list = payByStudent.get(p.studentId);
+      if (!list) {
+        list = [];
+        payByStudent.set(p.studentId, list);
+      }
+      list.push(p);
+    }
+
+    const attByStudent = new Map<number, Array<typeof attendance.$inferSelect>>();
+    for (const a of allAttendance) {
+      let list = attByStudent.get(a.studentId);
+      if (!list) {
+        list = [];
+        attByStudent.set(a.studentId, list);
+      }
+      list.push(a);
+    }
+
     return studentRows.map((s) => {
-      const sCycles = allCycles.filter((c) => c.studentId === s.id);
-      const sAdj = allAdjustments.filter((a) => a.studentId === s.id);
-      const sPay = allPayments.filter((p) => p.studentId === s.id);
-      const sAtt = allAttendance.filter((a) => a.studentId === s.id);
+      const sCycles = cyclesByStudent.get(s.id) ?? [];
+      const sAdj = adjByStudent.get(s.id) ?? [];
+      const sPay = payByStudent.get(s.id) ?? [];
+      const sAtt = attByStudent.get(s.id) ?? [];
 
       const feeSummary = calculateStudentFeeSummary({
         admissionDate: s.admissionDate,

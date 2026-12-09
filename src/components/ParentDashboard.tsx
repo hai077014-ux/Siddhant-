@@ -899,7 +899,7 @@ export function ParentDashboard({
                                   totalPaid: activeChild.feeSummary.totalFeePaid,
                                   remainingFee: activeChild.feeSummary.remainingFee,
                                 },
-                                payments: allPayments,
+                                payments: allChildPayments,
                                 instituteName: institute.instituteName,
                               })
                             }
