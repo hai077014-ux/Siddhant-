@@ -13,6 +13,7 @@ import {
   History,
   IdCard,
   LogOut,
+  Menu,
   MessageCircle,
   Mic,
   Moon,
@@ -22,6 +23,7 @@ import {
   Search,
   Sun,
   UserCheck,
+  Users,
   Volume2,
   X,
   XCircle,
@@ -44,6 +46,9 @@ import {
   getPaymentStatusDisplay,
   summarizePendingPayments,
 } from '../utils/paymentStatusTracker';
+import { isParentMoreMenuActive } from '../utils/mobileNav';
+import { MobileBottomNav, type MobileBottomNavItem } from './MobileBottomNav';
+import { MobileSideDrawer, type MobileDrawerSection } from './MobileSideDrawer';
 import { ParentChildIdCardGrid } from './ParentChildIdCardGrid';
 import { PhonePePaymentModal } from './PhonePePaymentModal';
 import { PaymentReceiptModal, StudentIdCardModal } from './ReceiptAndIdCard';
@@ -88,6 +93,7 @@ export function ParentDashboard({
   const [showPhonePeModal, setShowPhonePeModal] = useState(false);
   const [activeReceipt, setActiveReceipt] = useState<PaymentItem | null>(null);
   const [showIdCard, setShowIdCard] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [historySearch, setHistorySearch] = useState('');
   const [historyPage, setHistoryPage] = useState(1);
   const [historyPageSize, setHistoryPageSize] = useState(25);
@@ -306,33 +312,231 @@ export function ParentDashboard({
       )
     : [];
 
+  const pendingPaymentsCount = activeChild
+    ? (activeChild.payments || []).filter((p) => p.status === 'pending').length
+    : 0;
+
+  const mobileBottomItems: MobileBottomNavItem[] =
+    viewMode === 'child_detail' && activeChild
+      ? [
+          {
+            id: 'overview',
+            label: language === 'en' ? 'Notices' : 'सूचना',
+            icon: Bell,
+            active: section === 'overview',
+            onClick: () => setSection('overview'),
+          },
+          {
+            id: 'dues',
+            label: language === 'en' ? 'Fees' : 'फीस',
+            icon: Calendar,
+            active: section === 'dues',
+            onClick: () => setSection('dues'),
+          },
+          {
+            id: 'pay',
+            label: language === 'en' ? 'Pay' : 'भुगतान',
+            icon: QrCode,
+            highlight: true,
+            onClick: () => setShowPhonePeModal(true),
+          },
+          {
+            id: 'history',
+            label: language === 'en' ? 'History' : 'इतिहास',
+            icon: History,
+            active: section === 'history',
+            badge: pendingPaymentsCount,
+            onClick: () => setSection('history'),
+          },
+          {
+            id: 'menu',
+            label: language === 'en' ? 'Menu' : 'मेनू',
+            icon: Menu,
+            active: mobileMenuOpen || isParentMoreMenuActive(section),
+            onClick: () => setMobileMenuOpen(true),
+          },
+        ]
+      : [
+          {
+            id: 'cards',
+            label: language === 'en' ? 'ID Cards' : 'आईडी कार्ड',
+            icon: IdCard,
+            active: true,
+            onClick: () => window.scrollTo({ top: 0, behavior: 'smooth' }),
+          },
+          {
+            id: 'faculty',
+            label: language === 'en' ? 'Faculty' : 'शिक्षक',
+            icon: Users,
+            onClick: () => {
+              document
+                .getElementById('student-faculty-section')
+                ?.scrollIntoView({ behavior: 'smooth' });
+            },
+          },
+          {
+            id: 'sync',
+            label: language === 'en' ? 'Sync' : 'रिफ्रेश',
+            icon: RefreshCw,
+            onClick: () => void loadDashboard({ silent: true }),
+          },
+          {
+            id: 'menu',
+            label: language === 'en' ? 'Menu' : 'मेनू',
+            icon: Menu,
+            active: mobileMenuOpen,
+            onClick: () => setMobileMenuOpen(true),
+          },
+        ];
+
+  const mobileDrawerSections: MobileDrawerSection[] =
+    viewMode === 'child_detail' && activeChild
+      ? [
+          {
+            id: 'student-sections',
+            title: language === 'en' ? 'Student Sections' : 'छात्र अनुभाग',
+            items: [
+              {
+                id: 'overview',
+                label: t(language, 'btnAnnouncements'),
+                icon: Bell,
+                active: section === 'overview',
+                onClick: () => setSection('overview'),
+              },
+              {
+                id: 'dues',
+                label: t(language, 'btnFeeCalendar'),
+                icon: Calendar,
+                active: section === 'dues',
+                onClick: () => setSection('dues'),
+              },
+              {
+                id: 'history',
+                label: t(language, 'paymentHistoryTitle'),
+                icon: History,
+                active: section === 'history',
+                count: pendingPaymentsCount,
+                accent: 'amber',
+                onClick: () => setSection('history'),
+              },
+              {
+                id: 'attendance',
+                label: t(language, 'btnAttendance'),
+                icon: UserCheck,
+                active: section === 'attendance',
+                onClick: () => setSection('attendance'),
+              },
+              {
+                id: 'assistant',
+                label: t(language, 'btnAiAssistant'),
+                icon: Mic,
+                active: section === 'assistant',
+                onClick: () => setSection('assistant'),
+              },
+              {
+                id: 'contact',
+                label: t(language, 'btnContactCoaching'),
+                icon: Phone,
+                active: section === 'contact',
+                onClick: () => setSection('contact'),
+              },
+            ],
+          },
+          {
+            id: 'quick-actions',
+            title: language === 'en' ? 'Quick Actions' : 'त्वरित कार्य',
+            items: [
+              {
+                id: 'pay-now',
+                label: t(language, 'btnPayFees'),
+                icon: QrCode,
+                onClick: () => setShowPhonePeModal(true),
+              },
+              {
+                id: 'id-card',
+                label: t(language, 'btnIdCard'),
+                icon: IdCard,
+                onClick: () => setShowIdCard(true),
+              },
+              {
+                id: 'all-cards',
+                label:
+                  language === 'en' ? 'All Student ID Cards' : 'सभी छात्र आईडी कार्ड',
+                icon: ArrowLeft,
+                onClick: handleBackToChildren,
+              },
+            ],
+          },
+        ]
+      : [
+          {
+            id: 'portal-overview',
+            title: language === 'en' ? 'Student Portal' : 'छात्र पोर्टल',
+            items: [
+              {
+                id: 'cards',
+                label: language === 'en' ? 'Student ID Cards' : 'छात्र आईडी कार्ड',
+                icon: IdCard,
+                active: true,
+                onClick: () => window.scrollTo({ top: 0, behavior: 'smooth' }),
+              },
+              {
+                id: 'faculty',
+                label: language === 'en' ? 'Director & Teachers' : 'निदेशक एवं शिक्षक',
+                icon: Users,
+                onClick: () => {
+                  document
+                    .getElementById('student-faculty-section')
+                    ?.scrollIntoView({ behavior: 'smooth' });
+                },
+              },
+              {
+                id: 'refresh',
+                label: language === 'en' ? 'Refresh Records' : 'डेटा रिफ्रेश करें',
+                icon: RefreshCw,
+                onClick: () => void loadDashboard({ silent: true }),
+              },
+            ],
+          },
+        ];
+
   return (
     <div className="min-h-screen bg-[#F6F7FB] dark:bg-[#050811] hero-atmosphere text-slate-900 dark:text-slate-100 flex flex-col">
       {/* Compact Sticky Glass Header (under 15% mobile height) */}
-      <header className="sticky top-0 z-30 bg-[#F6F7FB]/82 dark:bg-[#050811]/82 backdrop-blur-xl border-b border-slate-200/80 dark:border-white/[0.08]">
-        <div className="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 min-w-0">
+      <header className="sticky top-0 z-30 bg-[#F6F7FB]/82 dark:bg-[#050811]/82 backdrop-blur-xl border-b border-slate-200/80 dark:border-white/[0.08] pt-safe">
+        <div className="max-w-5xl mx-auto px-3 sm:px-4 h-14 sm:h-16 flex items-center justify-between gap-2.5 sm:gap-3">
+          <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
+            <button
+              type="button"
+              data-ref-btn="none"
+              data-testid="parent-mobile-menu-trigger"
+              onClick={() => setMobileMenuOpen(true)}
+              aria-label="Open student navigation menu"
+              className="md:hidden inline-flex items-center justify-center min-w-[44px] min-h-[44px] -ml-1 rounded-xl border border-slate-300/70 dark:border-white/15 bg-white/75 dark:bg-white/[0.06] text-slate-800 dark:text-slate-100 active:scale-[0.94] transition-all shrink-0 cursor-pointer"
+            >
+              <Menu className="w-5 h-5" aria-hidden="true" />
+            </button>
             <img
               src={BRAND_LOGO_URL}
               alt={institute.instituteName}
-              className="w-9 h-9 rounded-xl object-cover object-top bg-black ring-1 ring-sky-400/50 shadow-[0_0_16px_-4px_rgba(56,189,248,0.45)] shrink-0"
+              className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl object-cover object-top bg-black ring-1 ring-sky-400/50 shadow-[0_0_16px_-4px_rgba(56,189,248,0.45)] shrink-0"
             />
             <div className="min-w-0">
-              <h1 className="font-display text-base sm:text-lg font-bold tracking-tight text-slate-950 dark:text-white truncate">
+              <h1 className="font-display text-sm sm:text-lg font-bold tracking-tight text-slate-950 dark:text-white truncate">
                 {institute.instituteName}
               </h1>
-              <p className="text-xs text-slate-500 dark:text-slate-400 font-mono-num whitespace-nowrap truncate">
+              <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 font-mono-num whitespace-nowrap truncate">
                 +91 {mobile}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <select
               aria-label={t(language, 'selectLanguageLabel')}
               value={language}
               onChange={(e) => onSelectLanguage(e.target.value as Language)}
-              className="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-white/[0.12] bg-white/85 dark:bg-white/[0.05] text-slate-900 dark:text-white"
+              className="hidden sm:block px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-white/[0.12] bg-white/85 dark:bg-white/[0.05] text-slate-900 dark:text-white"
             >
               {LANGUAGE_OPTIONS.map((opt) => (
                 <option key={opt.code} value={opt.code} className="bg-white dark:bg-slate-900">
@@ -343,17 +547,19 @@ export function ParentDashboard({
 
             <button
               type="button"
+              data-ref-btn="none"
               onClick={onToggleDarkMode}
               aria-label={darkMode ? t(language, 'lightMode') : t(language, 'darkMode')}
-              className="p-2 rounded-lg border border-slate-200 dark:border-white/[0.12] bg-white/85 dark:bg-white/[0.05] hover:border-sky-400/60 transition-colors cursor-pointer"
+              className="min-w-[42px] min-h-[42px] sm:min-w-0 sm:min-h-0 sm:p-2 inline-flex items-center justify-center rounded-xl sm:rounded-lg border border-slate-200 dark:border-white/[0.12] bg-white/85 dark:bg-white/[0.05] hover:border-sky-400/60 transition-colors cursor-pointer"
             >
               {darkMode ? <Sun className="w-4 h-4 text-amber-300" /> : <Moon className="w-4 h-4 text-sky-700" />}
             </button>
 
             <button
               type="button"
+              data-ref-btn="none"
               onClick={onLogout}
-              className="px-3 py-1.5 text-xs font-bold rounded-lg border border-slate-200 dark:border-white/[0.12] bg-white/85 dark:bg-white/[0.05] hover:bg-red-50 dark:hover:bg-rose-500/15 text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+              className="hidden sm:inline-flex px-3 py-1.5 text-xs font-bold rounded-lg border border-slate-200 dark:border-white/[0.12] bg-white/85 dark:bg-white/[0.05] hover:bg-red-50 dark:hover:bg-rose-500/15 text-slate-700 dark:text-slate-200 items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
             >
               <LogOut className="w-3.5 h-3.5" />
               <span>{t(language, 'logoutBtn')}</span>
@@ -362,7 +568,7 @@ export function ParentDashboard({
         </div>
       </header>
 
-      <main className="flex-1 max-w-5xl w-full mx-auto px-4 py-6 space-y-6">
+      <main className="flex-1 max-w-5xl w-full mx-auto px-3.5 sm:px-4 pt-4 pb-24 md:py-6 space-y-5 sm:space-y-6">
         {loading && (
           <div className="p-8 text-center text-slate-500 dark:text-slate-400">
             लोड हो रहा है... (Loading your records...)
@@ -761,7 +967,41 @@ export function ParentDashboard({
                   </p>
                 </div>
 
-                <div className="overflow-x-auto">
+                {/* Mobile Stacked Fee Calendar Cards */}
+                <div className="sm:hidden space-y-2.5">
+                  {feeCalendar.map((item) => (
+                    <div
+                      key={item.cycleMonth}
+                      className="rounded-xl border border-slate-200/80 dark:border-white/[0.10] bg-white/75 dark:bg-white/[0.04] p-3.5 flex items-center justify-between gap-3"
+                    >
+                      <div className="min-w-0">
+                        <p className="font-mono-num text-sm font-bold text-slate-900 dark:text-white">
+                          {item.cycleMonth}
+                        </p>
+                        <p className="font-mono-num text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                          Due: {formatDateDDMMYYYY(item.dueDate)}
+                        </p>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <p className="font-mono-num text-sm font-extrabold text-slate-950 dark:text-white">
+                          ₹{item.feeAmount.toLocaleString('en-IN')}
+                        </p>
+                        <span
+                          className={`text-[11px] font-bold ${
+                            item.state === 'generated'
+                              ? 'text-indigo-700 dark:text-indigo-400'
+                              : 'text-slate-500 dark:text-slate-400'
+                          }`}
+                        >
+                          {item.state === 'generated' ? 'Billed' : 'Upcoming'}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Desktop Fee Calendar Table */}
+                <div className="hidden sm:block overflow-x-auto">
                   <table className="w-full text-sm text-left">
                     <thead>
                       <tr className="border-b border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">
@@ -1479,9 +1719,79 @@ export function ParentDashboard({
 
         {/* DIRECTOR & EXPERT FACULTY SECTION — Strictly at the bottom after all existing student information */}
         {!loading && (
-          <StudentFacultySection token={token} instituteName={institute.instituteName} />
+          <div id="student-faculty-section">
+            <StudentFacultySection token={token} instituteName={institute.instituteName} />
+          </div>
         )}
       </main>
+
+      {/* Mobile Floating Liquid Glass Bottom Navigation */}
+      <MobileBottomNav
+        items={mobileBottomItems}
+        hideClassName="md:hidden"
+        layoutScope="parent-bottom-nav"
+      />
+
+      {/* Animated Liquid Glass Slide-Out Mobile Drawer */}
+      <MobileSideDrawer
+        open={mobileMenuOpen}
+        onClose={() => setMobileMenuOpen(false)}
+        title={institute.instituteName}
+        subtitle={`+91 ${mobile}`}
+        sections={mobileDrawerSections}
+        language={language}
+        onSelectLanguage={onSelectLanguage}
+        darkMode={darkMode}
+        onToggleDarkMode={onToggleDarkMode}
+        onLogout={onLogout}
+        hideClassName="md:hidden"
+        topSlot={
+          children.length > 0 ? (
+            <div className="space-y-1.5">
+              <p className="px-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                {language === 'en' ? 'Linked Students' : 'जुड़े हुए छात्र'}
+              </p>
+              <div className="space-y-1">
+                {children.map((child) => {
+                  const isCurrent = activeChild?.id === child.id;
+                  return (
+                    <button
+                      key={child.id}
+                      type="button"
+                      data-ref-btn="none"
+                      onClick={() => {
+                        handleSelectChild(child.id);
+                        setMobileMenuOpen(false);
+                      }}
+                      className={`w-full min-h-[44px] px-3 py-2 rounded-2xl text-left flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                        isCurrent
+                          ? 'bg-sky-500/15 text-sky-900 dark:text-white ring-1 ring-sky-400/45'
+                          : 'bg-slate-900/[0.04] dark:bg-white/[0.05] text-slate-800 dark:text-slate-200'
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold truncate">{child.studentName}</p>
+                        <p className="text-[11px] opacity-70 truncate">
+                          {child.className} · {child.studentCode}
+                        </p>
+                      </div>
+                      <span
+                        className={`text-xs font-mono-num font-bold shrink-0 ${
+                          child.feeSummary.remainingFee > 0
+                            ? 'text-amber-600 dark:text-amber-300'
+                            : 'text-emerald-600 dark:text-emerald-300'
+                        }`}
+                      >
+                        ₹{child.feeSummary.remainingFee.toLocaleString('en-IN')}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ) : undefined
+        }
+      />
 
       {showPhonePeModal && activeChild && (
         <PhonePePaymentModal

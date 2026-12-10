@@ -34,6 +34,9 @@ export function ParentLogin({
       onToggleLamp={onToggleLamp}
       onBack={onBack}
       onOpenCalculator={onOpenCalculator}
+      activeNavPortal="parent"
+      onSelectOwnerPortal={onSwitchOwner}
+      onSelectParentPortal={() => {}}
     >
       <div className="space-y-6">
         <div className="text-center space-y-1.5">

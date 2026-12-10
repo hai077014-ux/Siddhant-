@@ -3239,11 +3239,18 @@ app.get(
 );
 
 // ============================================================================
-// VITE DEV MIDDLEWARE / PRODUCTION STATIC HOSTING
+// HEALTH CHECK & VITE DEV MIDDLEWARE / PRODUCTION STATIC HOSTING
 // ============================================================================
+app.get(['/healthz', '/api/health'], (_req, res) => {
+  res.status(200).json({ ok: true });
+});
+
 async function startServer() {
   const PORT = Number(process.env.PORT || 3000);
-  const isProd = process.env.NODE_ENV === 'production';
+  const distDir = path.resolve(process.cwd(), 'dist');
+  const hasBuiltDist = fs.existsSync(path.join(distDir, 'index.html'));
+  const isProd =
+    process.env.NODE_ENV === 'production' || (Boolean(process.env.K_SERVICE) && hasBuiltDist);
 
   if (!isProd) {
     const { createServer: createViteServer } = await import('vite');
@@ -3253,7 +3260,6 @@ async function startServer() {
     });
     app.use(vite.middlewares);
   } else {
-    const distDir = path.resolve(process.cwd(), 'dist');
     app.use(
       '/assets',
       express.static(path.join(distDir, 'assets'), {

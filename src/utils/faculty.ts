@@ -1,4 +1,4 @@
-import { BRAND_LOGO_URL } from './brand';
+import { BRAND_LOGO_URL } from './brand.ts';
 
 export interface FacultyInput {
   fullName: unknown;

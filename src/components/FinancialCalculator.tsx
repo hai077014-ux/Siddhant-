@@ -8,6 +8,7 @@ import {
   Database,
   Delete,
   History,
+  Menu,
   Moon,
   Percent,
   ReceiptIndianRupee,
@@ -16,6 +17,8 @@ import {
   Trash2,
   TrendingUp,
 } from 'lucide-react';
+import { MobileBottomNav } from './MobileBottomNav';
+import { MobileSideDrawer } from './MobileSideDrawer';
 import type { DashboardStats } from '../types';
 import { BRAND_LOGO_URL } from '../utils/brand';
 import {
@@ -60,6 +63,7 @@ export function FinancialCalculator({
   liveStats,
 }: FinancialCalculatorProps) {
   const [activeTab, setActiveTab] = useState<CalcModeTab>('standard');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   // ── 1. Standard Precision Calculator State ──────────────────────────────────
   const [keypad, dispatch] = useReducer(reduceKeypadAction, undefined, createInitialKeypadState);
@@ -255,11 +259,13 @@ export function FinancialCalculator({
           </p>
         </div>
 
-        {/* Mode Tabs */}
+        {/* Mode Tabs (hidden on mobile standalone since modes live in the floating bottom dock) */}
         <div
           role="tablist"
           aria-label="Financial calculator modes"
-          className="inline-flex flex-wrap gap-1.5 p-1.5 rounded-2xl glass-panel border border-slate-200/90 dark:border-white/[0.10]"
+          className={`${
+            standalone ? 'hidden md:inline-flex' : 'inline-flex'
+          } flex-wrap gap-1.5 p-1.5 rounded-2xl glass-panel border border-slate-200/90 dark:border-white/[0.10]`}
         >
           {[
             {
@@ -1164,24 +1170,36 @@ export function FinancialCalculator({
 
   return (
     <div className="min-h-screen bg-[#F6F7FB] dark:bg-[#050811] hero-atmosphere text-slate-900 dark:text-slate-100 flex flex-col">
-      <header className="sticky top-0 z-30 bg-[#F6F7FB]/82 dark:bg-[#050811]/82 backdrop-blur-xl border-b border-slate-200/80 dark:border-white/[0.08]">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
+      <header className="sticky top-0 z-30 bg-[#F6F7FB]/82 dark:bg-[#050811]/82 backdrop-blur-xl border-b border-slate-200/80 dark:border-white/[0.08] pt-safe">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-2.5 sm:gap-3">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+            <button
+              type="button"
+              data-ref-btn="none"
+              data-testid="calc-mobile-menu-trigger"
+              onClick={() => setMobileMenuOpen(true)}
+              aria-label="Open calculator navigation menu"
+              className="md:hidden inline-flex items-center justify-center min-w-[44px] min-h-[44px] -ml-1 rounded-xl border border-slate-300/70 dark:border-white/15 bg-white/70 dark:bg-white/[0.06] text-slate-800 dark:text-slate-100 active:scale-[0.94] transition-all shrink-0 cursor-pointer"
+            >
+              <Menu className="w-5 h-5" aria-hidden="true" />
+            </button>
             {onBack && (
               <button
                 type="button"
+                data-ref-btn="none"
                 onClick={onBack}
-                className="inline-flex items-center gap-2 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:text-sky-700 dark:hover:text-sky-300 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                aria-label={t(language, 'backToWelcome')}
+                className="inline-flex items-center justify-center sm:justify-start gap-2 min-w-[40px] min-h-[40px] px-2 sm:px-3 rounded-xl text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-white/[0.08] hover:text-sky-700 dark:hover:text-sky-300 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <ArrowLeft className="w-4 h-4" />
                 <span className="hidden sm:inline">{t(language, 'backToWelcome')}</span>
               </button>
             )}
-            <div className="flex items-center gap-2.5 min-w-0">
+            <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
               <img
                 src={BRAND_LOGO_URL}
                 alt={instituteName || t(language, 'brandName')}
-                className="w-9 h-9 rounded-xl object-cover object-top bg-black ring-1 ring-sky-400/50 shrink-0"
+                className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl object-cover object-top bg-black ring-1 ring-sky-400/50 shrink-0"
               />
               <span className="font-display text-sm sm:text-base font-bold text-slate-950 dark:text-white truncate">
                 {instituteName || t(language, 'brandName')}
@@ -1195,7 +1213,7 @@ export function FinancialCalculator({
                 aria-label={t(language, 'selectLanguageLabel')}
                 value={language}
                 onChange={(e) => onSelectLanguage(e.target.value as Language)}
-                className="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-white/[0.12] bg-white/85 dark:bg-white/[0.05] text-slate-900 dark:text-slate-100"
+                className="hidden sm:block px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-white/[0.12] bg-white/85 dark:bg-white/[0.05] text-slate-900 dark:text-slate-100"
               >
                 {LANGUAGE_OPTIONS.map((opt) => (
                   <option key={opt.code} value={opt.code} className="bg-white dark:bg-slate-900">
@@ -1208,9 +1226,10 @@ export function FinancialCalculator({
             {onToggleDarkMode && (
               <button
                 type="button"
+                data-ref-btn="none"
                 onClick={onToggleDarkMode}
                 aria-label={darkMode ? t(language, 'lightMode') : t(language, 'darkMode')}
-                className="p-2 rounded-lg border border-slate-200 dark:border-white/[0.12] bg-white/85 dark:bg-white/[0.05] hover:border-sky-400/60 transition-colors cursor-pointer"
+                className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-xl border border-slate-200 dark:border-white/[0.12] bg-white/85 dark:bg-white/[0.05] hover:border-sky-400/60 transition-colors cursor-pointer"
               >
                 {darkMode ? <Sun className="w-4 h-4 text-amber-300" /> : <Moon className="w-4 h-4 text-sky-700" />}
               </button>
@@ -1219,9 +1238,95 @@ export function FinancialCalculator({
         </div>
       </header>
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-3.5 sm:px-6 lg:px-8 pt-4 pb-24 md:py-8">
         {content}
       </main>
+
+      <MobileBottomNav
+        hideClassName="md:hidden"
+        layoutScope="calc-bottom-nav"
+        items={[
+          {
+            id: 'standard',
+            label: language === 'en' ? 'Calc' : 'कैलकुलेटर',
+            icon: Calculator,
+            active: activeTab === 'standard',
+            onClick: () => setActiveTab('standard'),
+          },
+          {
+            id: 'ledger',
+            label: language === 'en' ? 'Ledger' : 'बैलेंस',
+            icon: ReceiptIndianRupee,
+            active: activeTab === 'ledger',
+            onClick: () => setActiveTab('ledger'),
+          },
+          {
+            id: 'tools',
+            label: language === 'en' ? 'GST & %' : 'GST / %',
+            icon: Percent,
+            active: activeTab === 'tools',
+            onClick: () => setActiveTab('tools'),
+          },
+          {
+            id: 'menu',
+            label: language === 'en' ? 'Menu' : 'मेनू',
+            icon: Menu,
+            active: mobileMenuOpen,
+            onClick: () => setMobileMenuOpen(true),
+          },
+        ]}
+      />
+
+      <MobileSideDrawer
+        open={mobileMenuOpen}
+        onClose={() => setMobileMenuOpen(false)}
+        title={t(language, 'navCalculator')}
+        subtitle={instituteName || t(language, 'brandName')}
+        language={language}
+        onSelectLanguage={onSelectLanguage}
+        darkMode={darkMode}
+        onToggleDarkMode={onToggleDarkMode}
+        hideClassName="md:hidden"
+        sections={[
+          {
+            id: 'modes',
+            title: language === 'en' ? 'Calculator Modes' : 'कैलकुलेटर मोड',
+            items: [
+              {
+                id: 'standard',
+                label: language === 'en' ? 'Standard Calculator' : 'सामान्य कैलकुलेटर',
+                icon: Calculator,
+                active: activeTab === 'standard',
+                onClick: () => setActiveTab('standard'),
+              },
+              {
+                id: 'ledger',
+                label: language === 'en' ? 'Transaction Ledger' : 'लेनदेन और बैलेंस',
+                icon: ReceiptIndianRupee,
+                active: activeTab === 'ledger',
+                onClick: () => setActiveTab('ledger'),
+              },
+              {
+                id: 'tools',
+                label: language === 'en' ? 'GST, Discount & Profit' : 'GST, छूट और लाभ-हानि',
+                icon: Percent,
+                active: activeTab === 'tools',
+                onClick: () => setActiveTab('tools'),
+              },
+              ...(onBack
+                ? [
+                    {
+                      id: 'back',
+                      label: t(language, 'backToWelcome'),
+                      icon: ArrowLeft,
+                      onClick: onBack,
+                    },
+                  ]
+                : []),
+            ],
+          },
+        ]}
+      />
     </div>
   );
 }

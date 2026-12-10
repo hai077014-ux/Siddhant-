@@ -73,9 +73,15 @@ import {
   triggerBlobDownload,
 } from '../utils/exporters';
 import { formatDateDDMMYYYY, LANGUAGE_OPTIONS, t, type Language } from '../utils/i18n';
+import {
+  isOwnerMoreMenuActive,
+  OWNER_DRAWER_GROUPS,
+} from '../utils/mobileNav';
 import { createClientIdempotencyKey, validatePartialPaymentRequest } from '../utils/paymentLedger';
 import { validateVerifiedAmountMatchesRequest } from '../utils/upiQr';
 import { DeleteStudentModal } from './DeleteStudentModal';
+import { MobileBottomNav } from './MobileBottomNav';
+import { MobileSideDrawer, type MobileDrawerSection } from './MobileSideDrawer';
 import { OwnerCredentialsCard } from './OwnerCredentialsCard';
 import { OwnerFeeQrModal } from './OwnerFeeQrModal';
 import { PaymentReceiptModal, StudentIdCardModal } from './ReceiptAndIdCard';
@@ -1042,74 +1048,72 @@ export function OwnerDashboard({
         </div>
       </aside>
 
-      {/* Mobile Drawer */}
-      {mobileMenuOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex">
-          <div className="w-64 bg-[#080C18] lg-glass-sidebar text-slate-100 border-r border-white/[0.08] flex flex-col">
-            <div className="h-16 px-4 flex items-center justify-between gap-2 border-b border-white/[0.08]">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <img
-                  src={BRAND_LOGO_URL}
-                  alt={settings?.instituteName || t(language, 'brandName')}
-                  className="w-8 h-8 rounded-lg object-cover object-top bg-black ring-1 ring-sky-400/50 shrink-0"
-                />
-                <span className="font-display font-bold text-sm truncate text-white">{settings?.instituteName}</span>
-              </div>
-              <button type="button" onClick={() => setMobileMenuOpen(false)} aria-label="Close menu" className="p-1.5 text-slate-300 hover:text-white">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
-              {navItems.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => {
-                      setTab(item.id);
-                      setMobileMenuOpen(false);
-                    }}
-                    className={`w-full px-3.5 py-2.5 rounded-xl text-sm font-semibold flex items-center justify-between ${
-                      tab === item.id
-                        ? 'bg-sky-500/20 text-white ring-1 ring-sky-400/45'
-                        : 'text-slate-300 hover:bg-white/[0.06]'
-                    }`}
-                  >
-                    <span className="inline-flex items-center gap-2.5">
-                      <Icon className="w-4 h-4" />
-                      <span>{item.label}</span>
-                    </span>
-                    {item.count !== undefined && item.count > 0 && (
-                      <span className="text-xs font-mono-num">{item.count}</span>
-                    )}
-                  </button>
-                );
-              })}
-            </nav>
-          </div>
-          <div className="flex-1 bg-slate-950/60 backdrop-blur-xs" onClick={() => setMobileMenuOpen(false)} />
-        </div>
-      )}
+      {/* Animated Liquid Glass Mobile Slide-Out Drawer */}
+      <MobileSideDrawer
+        open={mobileMenuOpen}
+        onClose={() => setMobileMenuOpen(false)}
+        title={settings?.instituteName || t(language, 'brandName')}
+        subtitle={`Owner: ${ownerUsername}`}
+        language={language}
+        onSelectLanguage={onSelectLanguage}
+        darkMode={darkMode}
+        onToggleDarkMode={onToggleDarkMode}
+        onLogout={onLogout}
+        hideClassName="lg:hidden"
+        topSlot={
+          <button
+            type="button"
+            data-ref-btn="none"
+            onClick={() => {
+              setMobileMenuOpen(false);
+              setEditingStudent(null);
+              setShowAdmissionModal(true);
+            }}
+            className="w-full min-h-[46px] px-4 py-2.5 rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-600 text-white text-sm font-bold flex items-center justify-center gap-2 shadow-[0_8px_22px_-8px_rgba(56,189,248,0.65)] active:scale-[0.98] transition-transform cursor-pointer"
+          >
+            <Plus className="w-4 h-4" aria-hidden="true" />
+            <span>{t(language, 'addNewStudent')}</span>
+          </button>
+        }
+        sections={OWNER_DRAWER_GROUPS.map<MobileDrawerSection>((group) => ({
+          id: group.id,
+          title: language === 'en' ? group.labelEn : group.labelHi,
+          items: group.items
+            .map((tabId) => navItems.find((n) => n.id === tabId))
+            .filter((item): item is NonNullable<typeof item> => Boolean(item))
+            .map((item) => ({
+              id: item.id,
+              label: item.label,
+              icon: item.icon,
+              active: tab === item.id,
+              count: item.count,
+              accent: item.id === 'verification' ? 'amber' : undefined,
+              onClick: () => setTab(item.id),
+            })),
+        }))}
+      />
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="sticky top-0 z-30 h-16 px-4 sm:px-6 bg-[#F6F7FB]/82 dark:bg-[#050811]/82 backdrop-blur-xl border-b border-slate-200/80 dark:border-white/[0.08] flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3 min-w-0">
+        <header className="sticky top-0 z-30 h-14 sm:h-16 px-3 sm:px-6 bg-[#F6F7FB]/82 dark:bg-[#050811]/82 backdrop-blur-xl border-b border-slate-200/80 dark:border-white/[0.08] flex items-center justify-between gap-2.5 sm:gap-4 pt-safe">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <button
               type="button"
+              data-ref-btn="none"
+              data-testid="owner-mobile-menu-trigger"
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Open navigation"
-              className="lg:hidden p-2 rounded-lg border border-slate-200 dark:border-white/[0.12] bg-white/80 dark:bg-white/[0.04]"
+              className="lg:hidden inline-flex items-center justify-center min-w-[44px] min-h-[44px] -ml-1 rounded-xl border border-slate-300/70 dark:border-white/[0.15] bg-white/80 dark:bg-white/[0.06] text-slate-800 dark:text-slate-100 active:scale-[0.94] transition-all shrink-0 cursor-pointer"
             >
               <Menu className="w-5 h-5" />
             </button>
-            <h1 className="font-display text-base sm:text-lg font-bold tracking-tight text-slate-950 dark:text-white truncate">
-              {t(language, 'ownerDashboard')} / {navItems.find((n) => n.id === tab)?.label}
+            <h1 className="font-display text-sm sm:text-lg font-bold tracking-tight text-slate-950 dark:text-white truncate">
+              <span className="hidden sm:inline">{t(language, 'ownerDashboard')} / </span>
+              {navItems.find((n) => n.id === tab)?.label}
             </h1>
           </div>
 
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
             <select
               aria-label={t(language, 'selectLanguageLabel')}
               value={language}
@@ -1125,28 +1129,32 @@ export function OwnerDashboard({
 
             <button
               type="button"
+              data-ref-btn="none"
               onClick={onToggleDarkMode}
               aria-label={darkMode ? t(language, 'lightMode') : t(language, 'darkMode')}
-              className="p-2 rounded-lg border border-slate-200 dark:border-white/[0.12] bg-white/85 dark:bg-white/[0.05] hover:border-sky-400/60 transition-colors cursor-pointer"
+              className="min-w-[42px] min-h-[42px] sm:min-w-0 sm:min-h-0 sm:p-2 inline-flex items-center justify-center rounded-xl sm:rounded-lg border border-slate-200 dark:border-white/[0.12] bg-white/85 dark:bg-white/[0.05] hover:border-sky-400/60 transition-colors cursor-pointer"
             >
               {darkMode ? <Sun className="w-4 h-4 text-amber-300" /> : <Moon className="w-4 h-4 text-sky-700" />}
             </button>
 
             <button
               type="button"
+              data-ref-btn="none"
               onClick={() => {
                 setEditingStudent(null);
                 setShowAdmissionModal(true);
               }}
-              className="px-4 py-2 rounded-xl bg-slate-950 hover:bg-slate-800 dark:bg-sky-500 dark:hover:bg-sky-400 text-white dark:text-slate-950 text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 shadow-sm dark:shadow-[0_0_20px_-6px_rgba(56,189,248,0.5)] transition-all cursor-pointer"
+              aria-label={t(language, 'addNewStudent')}
+              className="min-h-[42px] sm:min-h-0 px-3 sm:px-4 py-2 rounded-xl bg-slate-950 hover:bg-slate-800 dark:bg-sky-500 dark:hover:bg-sky-400 text-white dark:text-slate-950 text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 shadow-sm dark:shadow-[0_0_20px_-6px_rgba(56,189,248,0.5)] active:scale-[0.96] transition-all cursor-pointer"
             >
               <Plus className="w-4 h-4" />
-              <span>{t(language, 'addNewStudent')}</span>
+              <span className="hidden sm:inline">{t(language, 'addNewStudent')}</span>
+              <span className="sm:hidden">{language === 'en' ? 'Add' : 'जोड़ें'}</span>
             </button>
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto space-y-6">
+        <main className="flex-1 px-3.5 pt-4 pb-24 sm:p-6 sm:pb-24 lg:pb-6 max-w-7xl w-full mx-auto space-y-5 sm:space-y-6">
           {banner && (
             <div
               role="status"
@@ -1259,7 +1267,7 @@ export function OwnerDashboard({
           {/* TAB 1: OVERVIEW (All 8 Required Live Statistics + Real Collection Progress) */}
           {tab === 'overview' && (
             <div className="space-y-6">
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                 {[
                   { label: t(language, 'totalStudents'), value: String(stats?.totalStudents ?? 0), accent: 'text-slate-950 dark:text-white' },
                   { label: t(language, 'activeStudents'), value: String(stats?.activeStudents ?? 0), accent: 'text-sky-700 dark:text-sky-300' },
@@ -1276,10 +1284,10 @@ export function OwnerDashboard({
                 ].map((stat) => (
                   <div
                     key={stat.label}
-                    className="glass-panel border border-slate-200/90 dark:border-white/[0.09] rounded-2xl p-5 card-elevated transition-transform duration-150 hover:-translate-y-0.5"
+                    className="glass-panel border border-slate-200/90 dark:border-white/[0.09] rounded-2xl p-3.5 sm:p-5 card-elevated transition-transform duration-150 hover:-translate-y-0.5"
                   >
-                    <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">{stat.label}</p>
-                    <p className={`text-2xl font-mono-num font-extrabold mt-2 ${stat.accent}`}>
+                    <p className="text-[11px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400 leading-snug">{stat.label}</p>
+                    <p className={`text-lg sm:text-2xl font-mono-num font-extrabold mt-1.5 sm:mt-2 break-words ${stat.accent}`}>
                       {stat.value}
                     </p>
                   </div>
@@ -1438,18 +1446,173 @@ export function OwnerDashboard({
                   </button>
                 </div>
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm text-left">
-                    <thead>
-                      <tr className="border-b border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">
-                        <th className="py-2.5 pr-4">Student / ID</th>
-                        <th className="py-2.5 pr-4">Father / Mobile</th>
-                        <th className="py-2.5 pr-4">Class / Village</th>
-                        <th className="py-2.5 pr-4">Admission / Cycle</th>
-                        <th className="py-2.5 pr-4 text-right">Due / Paid / Remaining</th>
-                        <th className="py-2.5 text-right">Actions</th>
-                      </tr>
-                    </thead>
+                <>
+                  {/* Mobile Stacked Student Cards */}
+                  <div className="md:hidden space-y-3">
+                    {filteredStudents.map((s) => (
+                      <article
+                        key={`mob-stu-${s.id}`}
+                        className="rounded-2xl border border-slate-200/85 dark:border-white/[0.10] bg-white/80 dark:bg-white/[0.04] p-3.5 space-y-3"
+                      >
+                        <div className="flex items-start justify-between gap-2.5">
+                          <div className="min-w-0">
+                            <button
+                              type="button"
+                              data-ref-btn="none"
+                              onClick={() => setProfileStudent(s)}
+                              className="font-bold text-base text-slate-950 dark:text-white hover:text-sky-700 dark:hover:text-sky-300 text-left truncate block max-w-full cursor-pointer"
+                            >
+                              {s.studentName}
+                            </button>
+                            <p className="text-xs font-mono-num text-slate-500 dark:text-slate-400 mt-0.5">
+                              {s.studentCode} · {s.className} ·{' '}
+                              <span
+                                className={
+                                  s.status === 'active'
+                                    ? 'text-emerald-700 dark:text-emerald-400 font-semibold'
+                                    : 'text-slate-400'
+                                }
+                              >
+                                {s.status}
+                              </span>
+                            </p>
+                            <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5 truncate">
+                              {s.fatherName} · +91 {s.parentMobile}
+                            </p>
+                          </div>
+                          <div className="text-right shrink-0 font-mono-num">
+                            <p
+                              className={`text-sm font-extrabold ${
+                                s.feeSummary.remainingFee > 0
+                                  ? 'text-rose-700 dark:text-rose-400'
+                                  : 'text-emerald-700 dark:text-emerald-400'
+                              }`}
+                            >
+                              Rem ₹{s.feeSummary.remainingFee.toLocaleString('en-IN')}
+                            </p>
+                            <p className="text-[11px] text-emerald-700 dark:text-emerald-400">
+                              Paid ₹{s.feeSummary.totalFeePaid.toLocaleString('en-IN')}
+                            </p>
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                              ₹{s.monthlyFee}/mo
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-5 gap-1.5 pt-2 border-t border-slate-200/70 dark:border-white/[0.08]">
+                          <button
+                            type="button"
+                            data-ref-btn="none"
+                            aria-label={`Generate exact-amount QR for ${s.studentName}`}
+                            onClick={() => setQrStudent(s)}
+                            className="min-h-[40px] rounded-xl bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 flex items-center justify-center cursor-pointer"
+                          >
+                            <QrCode className="w-4 h-4" />
+                          </button>
+                          <button
+                            type="button"
+                            data-ref-btn="none"
+                            aria-label={`Record payment for ${s.studentName}`}
+                            onClick={() => openDirectPaymentModal(s)}
+                            className="min-h-[40px] rounded-xl bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 flex items-center justify-center cursor-pointer"
+                          >
+                            <CreditCard className="w-4 h-4" />
+                          </button>
+                          <button
+                            type="button"
+                            data-ref-btn="none"
+                            aria-label={`Payment ledger for ${s.studentName}`}
+                            onClick={() => setLedgerStudent(s)}
+                            className="min-h-[40px] rounded-xl bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-300 flex items-center justify-center cursor-pointer"
+                          >
+                            <History className="w-4 h-4" />
+                          </button>
+                          <button
+                            type="button"
+                            data-ref-btn="none"
+                            aria-label={`Discount for ${s.studentName}`}
+                            onClick={() => setAdjustingStudent(s)}
+                            className="min-h-[40px] rounded-xl bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 flex items-center justify-center cursor-pointer"
+                          >
+                            <Percent className="w-4 h-4" />
+                          </button>
+                          <button
+                            type="button"
+                            data-ref-btn="none"
+                            aria-label={`ID Card for ${s.studentName}`}
+                            onClick={() => setIdCardStudent(s)}
+                            className="min-h-[40px] rounded-xl bg-slate-100 dark:bg-white/[0.08] text-slate-700 dark:text-slate-200 flex items-center justify-center cursor-pointer"
+                          >
+                            <IdCard className="w-4 h-4" />
+                          </button>
+                        </div>
+
+                        <div className="grid grid-cols-4 gap-1.5">
+                          <button
+                            type="button"
+                            data-ref-btn="none"
+                            onClick={() => setProfileStudent(s)}
+                            className="min-h-[38px] px-2 rounded-xl bg-slate-100 dark:bg-white/[0.07] text-slate-700 dark:text-slate-200 text-xs font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
+                          >
+                            <User className="w-3.5 h-3.5" />
+                            <span>Profile</span>
+                          </button>
+                          <button
+                            type="button"
+                            data-ref-btn="none"
+                            onClick={() =>
+                              exportAdmissionFormPdf({
+                                student: s,
+                                instituteName: settings?.instituteName,
+                                ownerName: settings?.ownerName,
+                                contactPhone: settings?.contactPhone,
+                                contactAddress: settings?.contactAddress,
+                              })
+                            }
+                            className="min-h-[38px] px-2 rounded-xl bg-emerald-50 dark:bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 text-xs font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
+                          >
+                            <Download className="w-3.5 h-3.5" />
+                            <span>Form</span>
+                          </button>
+                          <button
+                            type="button"
+                            data-ref-btn="none"
+                            onClick={() => {
+                              setEditingStudent(s);
+                              setShowAdmissionModal(true);
+                            }}
+                            className="min-h-[38px] px-2 rounded-xl bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 text-xs font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
+                          >
+                            <Edit3 className="w-3.5 h-3.5" />
+                            <span>Edit</span>
+                          </button>
+                          <button
+                            type="button"
+                            data-ref-btn="none"
+                            onClick={() => setDeletingStudent(s)}
+                            className="min-h-[38px] px-2 rounded-xl bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300 text-xs font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            <span>Delete</span>
+                          </button>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+
+                  {/* Desktop Students Table */}
+                  <div className="hidden md:block overflow-x-auto">
+                    <table className="w-full text-sm text-left">
+                      <thead>
+                        <tr className="border-b border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">
+                          <th className="py-2.5 pr-4">Student / ID</th>
+                          <th className="py-2.5 pr-4">Father / Mobile</th>
+                          <th className="py-2.5 pr-4">Class / Village</th>
+                          <th className="py-2.5 pr-4">Admission / Cycle</th>
+                          <th className="py-2.5 pr-4 text-right">Due / Paid / Remaining</th>
+                          <th className="py-2.5 text-right">Actions</th>
+                        </tr>
+                      </thead>
                     <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                       {filteredStudents.map((s) => (
                         <tr key={s.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
@@ -1609,7 +1772,8 @@ export function OwnerDashboard({
                       ))}
                     </tbody>
                   </table>
-                </div>
+                  </div>
+                </>
               )}
             </div>
           )}
@@ -1631,19 +1795,65 @@ export function OwnerDashboard({
                   All payments are processed. Zero pending verifications.
                 </p>
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm text-left">
-                    <thead>
-                      <tr className="border-b border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">
-                        <th className="py-2.5 pr-4">{t(language, 'studentName')}</th>
-                        <th className="py-2.5 pr-4">{t(language, 'fatherName')} / Mobile</th>
-                        <th className="py-2.5 pr-4 text-right">{t(language, 'amount')}</th>
-                        <th className="py-2.5 pr-4">{t(language, 'date')} / {t(language, 'time')}</th>
-                        <th className="py-2.5 pr-4">UPI Reference / UTR</th>
-                        <th className="py-2.5 pr-4">{t(language, 'status')}</th>
-                        <th className="py-2.5 text-right">Action</th>
-                      </tr>
-                    </thead>
+                <>
+                  {/* Mobile Stacked Payment Verification Cards */}
+                  <div className="md:hidden space-y-3">
+                    {pendingPayments.map((p) => (
+                      <article
+                        key={`mob-ver-${p.id}`}
+                        className="rounded-2xl border border-amber-300/70 dark:border-amber-500/30 bg-amber-50/45 dark:bg-amber-500/[0.06] p-4 space-y-3"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="font-bold text-slate-950 dark:text-white truncate">{p.studentName}</p>
+                            <p className="text-xs font-mono-num text-slate-500 dark:text-slate-400">
+                              {p.studentCode} · +91 {p.parentMobile}
+                            </p>
+                          </div>
+                          <p className="font-mono-num text-lg font-extrabold text-indigo-800 dark:text-indigo-300 shrink-0">
+                            ₹{p.amount.toLocaleString('en-IN')}
+                          </p>
+                        </div>
+                        <div className="text-xs font-mono-num text-slate-600 dark:text-slate-300 space-y-1">
+                          <div>UTR: <strong className="text-slate-900 dark:text-white">{p.utrNumber || 'N/A'}</strong></div>
+                          <div>{formatDateDDMMYYYY(p.paymentDate)} · {p.paymentTime}</div>
+                        </div>
+                        <div className="grid grid-cols-2 gap-2 pt-1">
+                          <button
+                            type="button"
+                            data-ref-btn="none"
+                            onClick={() => openVerifyPaymentModal(p)}
+                            className="min-h-[44px] px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold cursor-pointer"
+                          >
+                            {t(language, 'verifyBtn')}
+                          </button>
+                          <button
+                            type="button"
+                            data-ref-btn="none"
+                            onClick={() => handleRejectPayment(p.id)}
+                            className="min-h-[44px] px-3 py-2 rounded-xl border border-red-300 dark:border-red-800 bg-white/75 dark:bg-red-950/30 text-red-700 dark:text-red-300 text-xs font-bold cursor-pointer"
+                          >
+                            {t(language, 'rejectBtn')}
+                          </button>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+
+                  {/* Desktop Payment Verification Table */}
+                  <div className="hidden md:block overflow-x-auto">
+                    <table className="w-full text-sm text-left">
+                      <thead>
+                        <tr className="border-b border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">
+                          <th className="py-2.5 pr-4">{t(language, 'studentName')}</th>
+                          <th className="py-2.5 pr-4">{t(language, 'fatherName')} / Mobile</th>
+                          <th className="py-2.5 pr-4 text-right">{t(language, 'amount')}</th>
+                          <th className="py-2.5 pr-4">{t(language, 'date')} / {t(language, 'time')}</th>
+                          <th className="py-2.5 pr-4">UPI Reference / UTR</th>
+                          <th className="py-2.5 pr-4">{t(language, 'status')}</th>
+                          <th className="py-2.5 text-right">Action</th>
+                        </tr>
+                      </thead>
                     <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                       {pendingPayments.map((p) => (
                         <tr key={p.id}>
@@ -1689,7 +1899,8 @@ export function OwnerDashboard({
                       ))}
                     </tbody>
                   </table>
-                </div>
+                  </div>
+                </>
               )}
             </div>
           )}
@@ -1780,7 +1991,78 @@ export function OwnerDashboard({
                   </p>
                 ) : (
                   <>
-                    <div className="overflow-x-auto">
+                    {/* Mobile Stacked Payment History Cards */}
+                    <div className="md:hidden space-y-3">
+                      {pagedPayments.map((p) => {
+                        const matchedStudent = students.find((st) => st.id === p.studentId);
+                        return (
+                          <article
+                            key={`mob-pay-${p.id}`}
+                            className="rounded-2xl border border-slate-200/85 dark:border-white/[0.10] bg-white/80 dark:bg-white/[0.04] p-3.5 space-y-2.5"
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="min-w-0">
+                                <p className="font-bold text-slate-950 dark:text-white truncate">
+                                  {p.studentName}
+                                </p>
+                                <p className="text-xs font-mono-num text-slate-500 dark:text-slate-400 truncate">
+                                  {p.receiptNo} · {formatDateDDMMYYYY(p.paymentDate)}
+                                </p>
+                              </div>
+                              <div className="text-right shrink-0">
+                                <p className="font-mono-num text-base font-extrabold text-slate-950 dark:text-white">
+                                  ₹{p.amount.toLocaleString('en-IN')}
+                                </p>
+                                <span
+                                  className={`text-[11px] font-bold capitalize ${
+                                    p.status === 'verified'
+                                      ? 'text-emerald-700 dark:text-emerald-400'
+                                      : p.status === 'pending'
+                                      ? 'text-amber-700 dark:text-amber-400'
+                                      : 'text-red-700 dark:text-red-400'
+                                  }`}
+                                >
+                                  {p.paymentMethod} · {p.status}
+                                </span>
+                              </div>
+                            </div>
+                            <div className="grid grid-cols-2 gap-2 pt-1.5 border-t border-slate-200/70 dark:border-white/[0.08]">
+                              <button
+                                type="button"
+                                data-ref-btn="none"
+                                onClick={() => setActiveReceipt(p)}
+                                className="min-h-[40px] px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-white/[0.08] text-slate-800 dark:text-slate-100 text-xs font-bold cursor-pointer"
+                              >
+                                View Receipt
+                              </button>
+                              <button
+                                type="button"
+                                data-ref-btn="none"
+                                onClick={() =>
+                                  exportPaymentReceiptPdf({
+                                    payment: p,
+                                    studentName: p.studentName || matchedStudent?.studentName || '',
+                                    fatherName: p.fatherName || matchedStudent?.fatherName || '—',
+                                    studentCode: p.studentCode || matchedStudent?.studentCode || '—',
+                                    className: p.className || matchedStudent?.className || '—',
+                                    village: p.village || matchedStudent?.village || '—',
+                                    instituteName: settings?.instituteName || 'Siddhant Mathematics Class',
+                                    ownerName: settings?.ownerName || 'GUDDU SIR',
+                                  })
+                                }
+                                className="min-h-[40px] px-3 py-1.5 rounded-xl bg-indigo-900 dark:bg-indigo-600 text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                              >
+                                <Download className="w-3.5 h-3.5" aria-hidden="true" />
+                                <span>PDF</span>
+                              </button>
+                            </div>
+                          </article>
+                        );
+                      })}
+                    </div>
+
+                    {/* Desktop Payment History Table */}
+                    <div className="hidden md:block overflow-x-auto">
                       <table className="w-full text-sm text-left">
                         <thead>
                           <tr className="border-b border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">
@@ -2239,14 +2521,15 @@ export function OwnerDashboard({
                                 </div>
                               )}
                             </div>
-                            <div className="flex items-center gap-1.5">
+                            <div className="w-full sm:w-auto grid grid-cols-3 sm:flex items-center gap-1.5">
                               {(['present', 'absent', 'late'] as const).map((st) => (
                                 <button
                                   key={st}
                                   type="button"
+                                  data-ref-btn="none"
                                   aria-label={`Mark ${s.studentName} as ${st}`}
                                   onClick={() => setAttendanceMap((prev) => ({ ...prev, [s.id]: st }))}
-                                  className={`px-3.5 py-1.5 rounded-lg text-xs font-bold capitalize border cursor-pointer ${
+                                  className={`min-h-[42px] sm:min-h-0 px-3.5 py-2 sm:py-1.5 rounded-xl sm:rounded-lg text-xs font-bold capitalize border active:scale-[0.96] transition-transform cursor-pointer ${
                                     current === st
                                       ? st === 'present'
                                         ? 'bg-emerald-700 border-emerald-700 text-white'
@@ -3411,6 +3694,50 @@ export function OwnerDashboard({
           </div>
         </div>
       )}
+      {/* Mobile Floating Liquid Glass Bottom Navigation */}
+      <MobileBottomNav
+        hideClassName="lg:hidden"
+        layoutScope="owner-bottom-nav"
+        items={[
+          {
+            id: 'overview',
+            label: language === 'en' ? 'Home' : 'होम',
+            icon: LayoutDashboard,
+            active: tab === 'overview',
+            onClick: () => setTab('overview'),
+          },
+          {
+            id: 'students',
+            label: language === 'en' ? 'Students' : 'छात्र',
+            icon: Users,
+            active: tab === 'students',
+            onClick: () => setTab('students'),
+          },
+          {
+            id: 'verification',
+            label: language === 'en' ? 'Verify' : 'जाँच',
+            icon: ShieldCheck,
+            active: tab === 'verification',
+            badge: pendingPayments.length,
+            onClick: () => setTab('verification'),
+          },
+          {
+            id: 'attendance',
+            label: language === 'en' ? 'Attend' : 'उपस्थिति',
+            icon: CalendarCheck,
+            active: tab === 'attendance',
+            onClick: () => setTab('attendance'),
+          },
+          {
+            id: 'more',
+            label: language === 'en' ? 'More' : 'अधिक',
+            icon: Menu,
+            active: mobileMenuOpen || isOwnerMoreMenuActive(tab),
+            onClick: () => setMobileMenuOpen(true),
+            ariaLabel: 'Open all owner dashboard sections',
+          },
+        ]}
+      />
     </div>
   );
 }

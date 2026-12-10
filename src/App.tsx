@@ -12,7 +12,7 @@ import { ReferenceButtonSystem } from './components/ReferenceButtonSystem';
 import { WelcomePage } from './components/WelcomePage';
 import { apiRequest } from './utils/api';
 import type { Language } from './utils/i18n';
-import { getNextLampStateIndex } from './utils/lampTheme';
+import { getNextLampStateIndex, isLampContentVisible } from './utils/lampTheme';
 
 // Code-split heavy views so the initial Welcome / Login screen loads rapidly on Android 4G/3G
 const loadOwnerDashboard = () =>
@@ -67,7 +67,13 @@ export default function App() {
     return saved ? saved === 'dark' : true;
   });
 
-  const [lampStateIndex, setLampStateIndex] = useState<number>(0);
+  const [lampStateIndex, setLampStateIndex] = useState<number>(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('panel') === 'owner' || params.get('tool') === 'calculator') {
+      return 1;
+    }
+    return 0;
+  });
   const handleToggleLamp = useCallback(() => {
     setLampStateIndex((prev) => getNextLampStateIndex(prev));
   }, []);
@@ -80,17 +86,7 @@ export default function App() {
     return 'welcome';
   });
 
-  const [showIntro, setShowIntro] = useState<boolean>(() => {
-    const params = new URLSearchParams(window.location.search);
-    if (
-      params.get('panel') === 'owner' ||
-      params.get('tool') === 'calculator' ||
-      params.get('autostart') === '1'
-    ) {
-      return false;
-    }
-    return true;
-  });
+  const [showIntro, setShowIntro] = useState<boolean>(false);
 
   const handleIntroComplete = useCallback(() => {
     setShowIntro(false);
@@ -303,6 +299,7 @@ export default function App() {
     );
   }
 
+  const isLampOn = isLampContentVisible(lampStateIndex);
   const isAuthLampView =
     view === 'welcome' || view === 'parent_login' || view === 'owner_login';
 
@@ -313,7 +310,7 @@ export default function App() {
           {activeView}
         </div>
       </Suspense>
-      <BioluminescentOverlay darkMode={isAuthLampView ? true : darkMode} />
+      {isLampOn && <BioluminescentOverlay darkMode={isAuthLampView ? true : darkMode} />}
       <ReferenceButtonSystem />
     </>
   );

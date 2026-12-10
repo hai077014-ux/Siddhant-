@@ -166,7 +166,7 @@ export function OwnerAuthForm({
                 data-ref-btn="none"
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
                 onClick={() => setShowPassword((p) => !p)}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-2 text-slate-400 hover:text-white transition-colors cursor-pointer"
+                className="absolute right-1 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-400 hover:text-white transition-colors cursor-pointer"
               >
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
@@ -238,7 +238,7 @@ export function OwnerAuthForm({
                 data-ref-btn="none"
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
                 onClick={() => setShowPassword((p) => !p)}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-2 text-slate-400 hover:text-white transition-colors cursor-pointer"
+                className="absolute right-1 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-400 hover:text-white transition-colors cursor-pointer"
               >
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
@@ -263,7 +263,7 @@ export function OwnerAuthForm({
                 setSuccessMsg(null);
                 setMode('recover');
               }}
-              className="px-4 py-1.5 text-xs sm:text-sm text-[#c8cfd8] hover:text-white transition-colors cursor-pointer"
+              className="min-h-[44px] px-4 py-2 text-xs sm:text-sm text-[#c8cfd8] hover:text-white transition-colors cursor-pointer"
             >
               {t(language, 'forgotPasswordBtn')}
             </button>
@@ -329,7 +329,7 @@ export function OwnerAuthForm({
                 data-ref-btn="none"
                 aria-label={showNewPassword ? 'Hide new password' : 'Show new password'}
                 onClick={() => setShowNewPassword((p) => !p)}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-2 text-slate-400 hover:text-white transition-colors cursor-pointer"
+                className="absolute right-1 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-400 hover:text-white transition-colors cursor-pointer"
               >
                 {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>

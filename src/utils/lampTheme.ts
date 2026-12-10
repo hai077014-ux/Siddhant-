@@ -104,3 +104,13 @@ export function evaluatePullGesture(deltaY: number): {
   }
   return { pullStage: 'pulled', shouldToggle: true };
 }
+
+export function isLampContentVisible(lampStateIndex: number): boolean {
+  return getLampState(lampStateIndex).lamp === 'ON';
+}
+
+export function getLampPromptText(lampStateIndex: number): string {
+  return isLampContentVisible(lampStateIndex)
+    ? 'Pull string to turn lamp off'
+    : 'Pull string to turn lamp on';
+}

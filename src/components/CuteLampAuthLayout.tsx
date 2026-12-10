@@ -1,8 +1,23 @@
-import { useId, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
-import { ArrowLeft, Calculator } from 'lucide-react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import {
+  ArrowLeft,
+  Calculator,
+  GraduationCap,
+  LampDesk,
+  Menu,
+  ShieldCheck,
+} from 'lucide-react';
 import { BRAND_LOGO_URL } from '../utils/brand';
 import { LANGUAGE_OPTIONS, t, type Language } from '../utils/i18n';
-import { evaluatePullGesture, getLampState } from '../utils/lampTheme';
+import {
+  evaluatePullGesture,
+  getLampPromptText,
+  getLampState,
+  isLampContentVisible,
+} from '../utils/lampTheme';
+import { MobileBottomNav, type MobileBottomNavItem } from './MobileBottomNav';
+import { MobileSideDrawer, type MobileDrawerSection } from './MobileSideDrawer';
 
 interface CuteLampAuthLayoutProps {
   instituteName: string;
@@ -12,6 +27,9 @@ interface CuteLampAuthLayoutProps {
   onToggleLamp: () => void;
   onBack?: () => void;
   onOpenCalculator?: () => void;
+  activeNavPortal?: 'owner' | 'parent';
+  onSelectOwnerPortal?: () => void;
+  onSelectParentPortal?: () => void;
   children: ReactNode;
 }
 
@@ -23,8 +41,12 @@ export function CuteLampAuthLayout({
   onToggleLamp,
   onBack,
   onOpenCalculator,
+  activeNavPortal = 'parent',
+  onSelectOwnerPortal,
+  onSelectParentPortal,
   children,
 }: CuteLampAuthLayoutProps) {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const uid = useId().replace(/:/g, '');
   const lightConeId = `lampLightConeGrad-${uid}`;
   const mouthClipId = `lampMouthClip-${uid}`;
@@ -35,6 +57,14 @@ export function CuteLampAuthLayout({
   const resetTimerRef = useRef<number | null>(null);
 
   const lampConfig = getLampState(lampStateIndex);
+  const isLampOn = isLampContentVisible(lampStateIndex);
+  const lampPromptText = getLampPromptText(lampStateIndex);
+
+  useEffect(() => {
+    if (!isLampOn) {
+      setMobileMenuOpen(false);
+    }
+  }, [isLampOn]);
 
   function triggerPullBounceAndToggle() {
     if (resetTimerRef.current !== null) {
@@ -106,6 +136,109 @@ export function CuteLampAuthLayout({
     }
   }
 
+  const drawerSections: MobileDrawerSection[] = [
+    {
+      id: 'portals',
+      title: language === 'en' ? 'Portals' : 'पोर्टल चुनें',
+      items: [
+        ...(onSelectParentPortal
+          ? [
+              {
+                id: 'parent',
+                label: language === 'en' ? 'Student Login' : 'छात्र लॉगिन',
+                icon: GraduationCap,
+                active: activeNavPortal === 'parent',
+                onClick: onSelectParentPortal,
+              },
+            ]
+          : []),
+        ...(onSelectOwnerPortal
+          ? [
+              {
+                id: 'owner',
+                label: language === 'en' ? 'Owner Login' : 'संचालक लॉगिन',
+                icon: ShieldCheck,
+                active: activeNavPortal === 'owner',
+                onClick: onSelectOwnerPortal,
+              },
+            ]
+          : []),
+        ...(onOpenCalculator
+          ? [
+              {
+                id: 'calculator',
+                label: t(language, 'navCalculator'),
+                icon: Calculator,
+                onClick: onOpenCalculator,
+              },
+            ]
+          : []),
+      ],
+    },
+    {
+      id: 'lamp',
+      title: language === 'en' ? 'Atmosphere' : 'इंटरफ़ेस',
+      items: [
+        {
+          id: 'lamp-toggle',
+          label:
+            lampConfig.lamp === 'ON'
+              ? language === 'en'
+                ? 'Turn Lamp OFF'
+                : 'लैंप बंद करें'
+              : language === 'en'
+              ? 'Turn Lamp ON'
+              : 'लैंप चालू करें',
+          icon: LampDesk,
+          onClick: triggerPullBounceAndToggle,
+        },
+      ],
+    },
+  ];
+
+  const bottomNavItems: MobileBottomNavItem[] = [
+    ...(onSelectParentPortal
+      ? [
+          {
+            id: 'parent',
+            label: language === 'en' ? 'Student' : 'छात्र',
+            icon: GraduationCap,
+            active: activeNavPortal === 'parent',
+            onClick: onSelectParentPortal,
+          },
+        ]
+      : []),
+    ...(onSelectOwnerPortal
+      ? [
+          {
+            id: 'owner',
+            label: language === 'en' ? 'Owner' : 'संचालक',
+            icon: ShieldCheck,
+            active: activeNavPortal === 'owner',
+            onClick: onSelectOwnerPortal,
+          },
+        ]
+      : []),
+    ...(onOpenCalculator
+      ? [
+          {
+            id: 'calculator',
+            label: language === 'en' ? 'Calc' : 'कैलकुलेटर',
+            icon: Calculator,
+            onClick: onOpenCalculator,
+          },
+        ]
+      : []),
+    {
+      id: 'menu',
+      label: language === 'en' ? 'Menu' : 'मेनू',
+      icon: Menu,
+      active: mobileMenuOpen,
+      onClick: () => setMobileMenuOpen(true),
+      ariaLabel: 'Open navigation menu',
+    },
+  ];
+
   return (
     <div
       data-lamp-state={lampConfig.variant}
@@ -113,17 +246,36 @@ export function CuteLampAuthLayout({
       data-testid="cute-lamp-auth-shell"
       className="lamp-auth-shell min-h-screen w-full flex flex-col overflow-x-hidden"
     >
-      {/* Clean Minimal Top Bar */}
-      <header className="w-full border-b border-white/[0.07] bg-[#0b0f14]/85 backdrop-blur-md">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4 sm:gap-8">
-          <div className="flex items-center gap-3 min-w-0">
+      {/* Clean Minimal Liquid Glass Top Bar — Only visible when Lamp is ON */}
+      <AnimatePresence>
+        {isLampOn && (
+          <motion.header
+            key="lamp-auth-header"
+            initial={{ opacity: 0, y: -16 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -16 }}
+            transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+            className="sticky top-0 z-30 w-full border-b border-white/[0.08] bg-[#0b0f14]/80 backdrop-blur-md pt-safe"
+          >
+        <div className="max-w-6xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2.5 sm:gap-8">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <button
+              type="button"
+              data-ref-btn="none"
+              data-testid="mobile-menu-trigger"
+              onClick={() => setMobileMenuOpen(true)}
+              aria-label="Open navigation menu"
+              className="md:hidden inline-flex items-center justify-center min-w-[44px] min-h-[44px] -ml-1 rounded-xl border border-white/15 bg-white/[0.06] text-slate-100 hover:bg-white/[0.12] active:scale-[0.94] transition-all shrink-0 cursor-pointer"
+            >
+              <Menu className="w-5 h-5" aria-hidden="true" />
+            </button>
             {onBack && (
               <button
                 type="button"
                 data-ref-btn="continue"
                 onClick={onBack}
                 aria-label={t(language, 'backToWelcome')}
-                className="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-white/10 text-slate-300 hover:text-white hover:border-white/25 transition-colors shrink-0 cursor-pointer"
+                className="inline-flex items-center justify-center min-w-[40px] min-h-[40px] rounded-lg border border-white/10 text-slate-300 hover:text-white hover:border-white/25 transition-colors shrink-0 cursor-pointer"
               >
                 <ArrowLeft className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -132,7 +284,7 @@ export function CuteLampAuthLayout({
               src={BRAND_LOGO_URL}
               alt={instituteName || t(language, 'brandName')}
               referrerPolicy="no-referrer"
-              className="w-9 h-9 rounded-lg object-cover object-top bg-black ring-1 ring-white/15 shrink-0"
+              className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg object-cover object-top bg-black ring-1 ring-white/15 shrink-0"
             />
             <span className="font-display text-sm sm:text-base font-semibold tracking-tight text-white truncate">
               {instituteName || t(language, 'brandName')}
@@ -171,52 +323,49 @@ export function CuteLampAuthLayout({
                 type="button"
                 data-ref-btn="launch"
                 onClick={onOpenCalculator}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium text-slate-300 hover:text-white rounded-lg border border-white/10 hover:border-white/25 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="hidden md:inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium text-slate-300 hover:text-white rounded-lg border border-white/10 hover:border-white/25 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <Calculator className="w-4 h-4" aria-hidden="true" />
-                <span className="hidden md:inline">{t(language, 'navCalculator')}</span>
+                <span>{t(language, 'navCalculator')}</span>
               </button>
             )}
           </div>
         </div>
+          </motion.header>
+        )}
+      </AnimatePresence>
 
-        {/* Compact mobile language selector strip */}
-        <div className="sm:hidden border-t border-white/[0.06] px-4 py-2 flex items-center justify-center gap-1.5 overflow-x-auto">
-          {LANGUAGE_OPTIONS.map((opt) => {
-            const active = language === opt.code;
-            return (
-              <button
-                key={opt.code}
-                type="button"
-                data-ref-btn="continue"
-                data-ref-active={active ? 'true' : undefined}
-                onClick={() => onSelectLanguage(opt.code)}
-                className={`px-3 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  active ? 'bg-white/15 text-white' : 'text-slate-400 hover:text-slate-200'
-                }`}
-              >
-                {opt.nativeLabel}
-              </button>
-            );
-          })}
-        </div>
-      </header>
-
-      {/* Main Cute Lamp + Login Card Stage */}
-      <main className="flex-1 flex items-center justify-center px-4 py-6 sm:px-6 sm:py-10">
-        <div className="w-full max-w-[1100px] flex flex-col md:flex-row items-center justify-center gap-8 md:gap-10 lg:gap-14">
-          {/* Left: Interactive Cute Lamp SVG */}
-          <section
+      {/* Main Stage: ONLY the Lamp when OFF; Lamp + Login Card when ON */}
+      <main
+        className={`flex-1 flex items-center justify-center transition-all duration-500 ${
+          isLampOn
+            ? 'px-3.5 pt-3 pb-24 sm:px-6 sm:py-10 md:pb-10'
+            : 'px-4 py-8 min-h-screen'
+        }`}
+      >
+        <div
+          className={`w-full max-w-[1100px] flex flex-col items-center justify-center transition-all duration-500 ${
+            isLampOn ? 'md:flex-row gap-4 sm:gap-8 md:gap-10 lg:gap-14' : ''
+          }`}
+        >
+          {/* Interactive Cute Lamp SVG */}
+          <motion.section
+            layout
+            transition={{ type: 'spring', stiffness: 260, damping: 28 }}
             aria-label="Interactive Cute Lamp"
             className="flex-1 w-full flex flex-col items-center justify-center relative select-none"
           >
             <div
               aria-hidden="true"
-              className="lamp-ambient-glow pointer-events-none absolute w-[260px] h-[260px] sm:w-[340px] sm:h-[340px] rounded-full top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2"
+              className="lamp-ambient-glow pointer-events-none absolute w-[200px] h-[200px] sm:w-[320px] sm:h-[320px] rounded-full top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2"
             />
 
             <svg
-              className="lamp-svg relative z-10 w-[230px] sm:w-[290px] md:w-[330px] lg:w-[350px] h-auto"
+              className={`lamp-svg relative z-10 h-auto transition-all duration-500 ${
+                isLampOn
+                  ? 'w-[148px] sm:w-[240px] md:w-[330px] lg:w-[350px]'
+                  : 'w-[220px] sm:w-[290px] md:w-[330px] lg:w-[350px]'
+              }`}
               viewBox="0 0 300 450"
               xmlns="http://www.w3.org/2000/svg"
               aria-labelledby={`${uid}-lamp-title`}
@@ -337,26 +486,76 @@ export function CuteLampAuthLayout({
               </g>
             </svg>
 
-            <button
-              type="button"
-              data-ref-btn="launch"
-              onClick={triggerPullBounceAndToggle}
-              className="mt-2 min-h-[42px] px-5 py-2 text-xs sm:text-sm font-medium text-slate-300 hover:text-white transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70 rounded-lg"
-            >
-              {lampConfig.lamp === 'ON'
-                ? 'Pull string to turn lamp OFF'
-                : 'Pull the lamp string to turn light ON'}
-            </button>
-          </section>
+            {isLampOn ? (
+              <button
+                type="button"
+                data-ref-btn="launch"
+                data-testid="lamp-toggle-btn"
+                onClick={triggerPullBounceAndToggle}
+                className="mt-2 min-h-[42px] px-5 py-2 text-xs sm:text-sm font-medium text-slate-300 hover:text-white transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70 rounded-lg"
+              >
+                {lampPromptText}
+              </button>
+            ) : (
+              <button
+                type="button"
+                data-ref-btn="none"
+                data-testid="lamp-prompt-text"
+                onClick={triggerPullBounceAndToggle}
+                className="mt-3 min-h-[44px] px-4 py-2 bg-transparent border-0 shadow-none text-sm sm:text-base font-medium tracking-wide text-slate-300/90 hover:text-white transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/60 rounded-lg"
+              >
+                {lampPromptText}
+              </button>
+            )}
+          </motion.section>
 
-          {/* Right: Glowing Interactive Login Card */}
-          <section className="flex-1 w-full flex justify-center items-center">
-            <div className="lamp-login-card w-full max-w-[430px] rounded-[20px] p-6 sm:p-9">
-              {children}
-            </div>
-          </section>
+          {/* Right: Glowing Interactive Login Card — Smoothly revealed ONLY when Lamp is ON */}
+          <AnimatePresence mode="wait">
+            {isLampOn && (
+              <motion.section
+                key="lamp-login-panel"
+                initial={{ opacity: 0, y: 20, scale: 0.96 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 16, scale: 0.96 }}
+                transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
+                className="flex-1 w-full flex justify-center items-center"
+              >
+                <div
+                  data-testid="lamp-login-card"
+                  className="lamp-login-card w-full max-w-[430px] rounded-[22px] p-5 sm:p-9"
+                >
+                  {children}
+                </div>
+              </motion.section>
+            )}
+          </AnimatePresence>
         </div>
       </main>
+
+      {/* Mobile Floating Liquid Glass Bottom Navigation — Only visible when Lamp is ON */}
+      {isLampOn && (
+        <MobileBottomNav
+          items={bottomNavItems}
+          forceDark
+          hideClassName="md:hidden"
+          layoutScope="auth-bottom-nav"
+        />
+      )}
+
+      {/* Animated Liquid Glass Slide-Out Mobile Drawer — Only visible when Lamp is ON */}
+      {isLampOn && (
+        <MobileSideDrawer
+          open={mobileMenuOpen}
+          onClose={() => setMobileMenuOpen(false)}
+          title={instituteName || t(language, 'brandName')}
+          subtitle={language === 'en' ? 'Quick Portals & Language' : 'पोर्टल और भाषा चुनें'}
+          sections={drawerSections}
+          language={language}
+          onSelectLanguage={onSelectLanguage}
+          forceDark
+          hideClassName="md:hidden"
+        />
+      )}
     </div>
   );
 }
